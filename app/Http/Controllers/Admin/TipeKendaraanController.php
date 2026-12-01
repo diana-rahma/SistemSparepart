@@ -9,6 +9,7 @@ use App\Models\Kategori;
 use App\Models\Sparepart;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 
 class TipeKendaraanController extends Controller
 {
@@ -65,12 +66,30 @@ class TipeKendaraanController extends Controller
         $validated['nomor_model'] = $model?->nama;
         $validated['kode_tipe_kendaraan'] = $validated['nomor_model'] ?? null;
 
-        if ($request->hasFile('gambar')) {
-            $path = $request->file('gambar')->store('tipe_kendaraan', 'supabase');
-            $validated['gambar'] = $path;
-        }
+        $stage = 'persiapan';
 
-        $tipeKendaraan = TipeKendaraan::create($validated);
+        try {
+            if ($request->hasFile('gambar')) {
+                $stage = 'upload_supabase';
+
+                $path = $request->file('gambar')->store('tipe_kendaraan', 'supabase');
+
+                $validated['gambar'] = $path;
+            }
+
+            $stage = 'insert_database';
+
+            $tipeKendaraan = TipeKendaraan::create($validated);
+
+        } catch (\Throwable $e) {
+            Log::channel('stderr')->error('Gagal menambahkan Tipe Kendaraan', [
+                'stage' => $stage,
+                'message' => $e->getMessage(),
+                'exception' => $e,
+            ]);
+
+            throw $e;
+        }
 
         return redirect()->route('admin.tipe_kendaraan.spareparts', $tipeKendaraan->id)
             ->with('success', 'Data sarana kereta api berhasil ditambahkan! Silakan pilih sparepart untuk tipe ini.');
