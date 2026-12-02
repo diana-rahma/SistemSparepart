@@ -172,16 +172,16 @@
                 @if($status !== 'Dibatalkan')
                   <div class="order-timeline px-2 mb-4">
                     <div class="timeline-step {{ $stepIndex > 1 ? 'completed' : ($stepIndex == 1 ? 'active' : '') }}">
-                      <div class="timeline-icon"><i class="bi bi-send-check"></i></div>
-                      <div class="timeline-label">Diajukan</div>
+                      <div class="timeline-icon"><i class="bi bi-clock-history"></i></div>
+                      <div class="timeline-label">Menunggu Konfirmasi</div>
                     </div>
                     <div class="timeline-step {{ $stepIndex > 2 ? 'completed' : ($stepIndex == 2 ? 'active' : '') }}">
-                      <div class="timeline-icon"><i class="bi bi-file-earmark-check"></i></div>
-                      <div class="timeline-label">Konfirmasi Admin</div>
+                      <div class="timeline-icon"><i class="bi bi-gear-fill"></i></div>
+                      <div class="timeline-label">Diproses</div>
                     </div>
                     <div class="timeline-step {{ $stepIndex > 3 ? 'completed' : ($stepIndex == 3 ? 'active' : '') }}">
-                      <div class="timeline-icon"><i class="bi bi-boxes"></i></div>
-                      <div class="timeline-label">Penyiapan Part</div>
+                      <div class="timeline-icon"><i class="bi bi-box-seam-fill"></i></div>
+                      <div class="timeline-label">Siap Diambil</div>
                     </div>
                     <div class="timeline-step {{ $stepIndex == 4 ? 'completed' : '' }}">
                       <div class="timeline-icon"><i class="bi bi-check-lg"></i></div>
