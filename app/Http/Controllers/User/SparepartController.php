@@ -95,7 +95,7 @@ class SparepartController extends Controller
     public function detail($vehicleId, $sparepartId)
     {
         $tipeKendaraan = TipeKendaraan::with(['model', 'kategori'])->find($vehicleId);
-        $sparepart = Sparepart::with(['sparepartParts.part.stok'])->findOrFail($sparepartId);
+        $sparepart = Sparepart::with(['sparepartParts.part.stok', 'sparepartParts.penanda'])->findOrFail($sparepartId);
 
         return view('user.spareparts.detail_sparepart', compact('tipeKendaraan', 'sparepart'));
     }

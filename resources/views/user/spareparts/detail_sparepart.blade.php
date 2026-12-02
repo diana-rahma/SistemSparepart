@@ -21,45 +21,102 @@
     pointer-events: none;
   }
 
+  #arrowLayer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  #markersContainer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .arrow-line {
+    stroke: #0d6efd;
+    stroke-width: 2;
+    fill: none;
+    transition: stroke 0.15s ease, stroke-width 0.15s ease;
+  }
+
+  .arrow-line.hover-active {
+    stroke: #0369a1;
+    stroke-width: 3;
+  }
+
+  .arrow-line.active {
+    stroke: #dc3545;
+    stroke-width: 3.5;
+  }
+
   .marker-box {
     position: absolute;
-    border: 2px solid #0284c7;
-    background: rgba(2, 132, 199, 0.22);
-    border-radius: 6px;
+    transform: translate(-50%, -50%);
+    aspect-ratio: 1 / 1;
+    border: 2px solid #0d6efd;
+    background: #ffffff;
+    border-radius: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
-    font-weight: 800;
-    color: #0369a1;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0b5ed7;
     cursor: pointer;
+    pointer-events: auto;
     z-index: 10;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  }
+
+  .marker-box.legacy {
+    transform: none;
+    aspect-ratio: auto;
+    background: rgba(2, 132, 199, 0.22);
+    border-color: #0284c7;
+    color: #0369a1;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 800;
   }
 
   .marker-box:hover, .marker-box.hover-active {
-    background: rgba(2, 132, 199, 0.45);
+    background: #e0f2fe;
     border-color: #0369a1;
-    transform: scale(1.1);
+    color: #0369a1;
+    transform: translate(-50%, -50%) scale(1.1);
     z-index: 15;
     box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
   }
 
+  .marker-box.legacy:hover, .marker-box.legacy.hover-active {
+    background: rgba(2, 132, 199, 0.45);
+    transform: scale(1.1);
+  }
+
   .marker-box.active {
-    background: #0284c7 !important;
-    border-color: #0284c7 !important;
+    background: #dc3545 !important;
+    border-color: #dc3545 !important;
     color: #ffffff !important;
-    box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.4), 0 4px 12px rgba(0,0,0,0.25) !important;
-    transform: scale(1.15);
+    box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.3), 0 4px 12px rgba(0,0,0,0.25) !important;
+    transform: translate(-50%, -50%) scale(1.15);
     z-index: 20;
     animation: markerPulse 1.6s infinite;
   }
 
+  .marker-box.legacy.active {
+    transform: scale(1.15);
+  }
+
   @keyframes markerPulse {
-    0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.7); }
-    70% { box-shadow: 0 0 0 8px rgba(2, 132, 199, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0); }
+    0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.6); }
+    70% { box-shadow: 0 0 0 8px rgba(220, 53, 69, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
   }
 
   tr.table-active-custom > td {
@@ -161,6 +218,16 @@
                   <img src="{{ $sparepart->gambar_url }}" alt="{{ $sparepart->nama_sparepart }}" class="sparepart-image" id="sparepartImg">
                 @endif
 
+                <!-- SVG Layer for Mapping Arrows -->
+                <svg id="arrowLayer">
+                  <defs>
+                    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                      <path d="M0 0L10 5L0 10z" fill="context-stroke"/>
+                    </marker>
+                  </defs>
+                  <g id="gSaved"></g>
+                </svg>
+
                 <!-- Container for Interactive Markers -->
                 <div id="markersContainer"></div>
               </div>
@@ -182,12 +249,14 @@
             <h5 class="fw-bold m-0 text-dark fs-6">
               <i class="bi bi-list-check text-primary me-2"></i>Daftar Komponen Part Terkait
             </h5>
-            <!-- @php
-              $groupedParts = $sparepart->sparepartParts->groupBy(function($item) {
-                return trim($item->nomor_referensi);
-              });
+            @php
+              $groupedParts = $sparepart->sparepartParts
+                ->groupBy(function ($item) {
+                  return trim((string) $item->nomor_referensi);
+                })
+                ->sortKeys(SORT_NATURAL | SORT_FLAG_CASE);
             @endphp
-            <span class="badge bg-light text-dark border">{{ $groupedParts->count() }} Komponen</span> -->
+            {{-- <span class="badge bg-light text-dark border">{{ $groupedParts->count() }} Komponen</span> --}}
           </div>
           <div class="card-body p-0">
             <div class="table-responsive" style="max-height: 540px; overflow-y: auto;">
@@ -318,11 +387,30 @@
 @endsection
 
 @push('scripts')
+@php
+  $mappingsData = $sparepart->sparepartParts->map(fn ($sp) => [
+    'id'              => $sp->id,
+    'nomor_referensi' => trim((string) $sp->nomor_referensi),
+    'jumlah'          => (int) ($sp->jumlah ?? 1),
+    'pos_x'           => $sp->pos_x !== null ? (float) $sp->pos_x : null,
+    'pos_y'           => $sp->pos_y !== null ? (float) $sp->pos_y : null,
+    'lebar'           => $sp->lebar !== null ? (float) $sp->lebar : 4.8,
+    'tinggi'          => $sp->tinggi !== null ? (float) $sp->tinggi : 4.8,
+    'part_nama'       => $sp->part?->nama_parts ?? $sp->part?->nama_part ?? '-',
+    'part_kode'       => $sp->part?->kode_parts ?? $sp->part?->kode_part ?? '-',
+    'penanda'         => $sp->penanda->map(fn ($p) => [
+      'id'     => $p->id,
+      'tip_x'  => (float) $p->tip_x,
+      'tip_y'  => (float) $p->tip_y,
+      'tail_x' => (float) $p->tail_x,
+      'tail_y' => (float) $p->tail_y,
+      'box_x'  => (float) $p->box_x,
+      'box_y'  => (float) $p->box_y,
+    ])->values(),
+  ])->values();
+@endphp
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-<!-- PDF.js CDN -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
 <!-- PDF.js CDN for PDF rendering support -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -334,24 +422,16 @@
   document.addEventListener('DOMContentLoaded', function () {
     const fileUrl = @json($sparepart->gambar_url);
     const isPdf = {{ !empty($sparepart->gambar) && strtolower(pathinfo($sparepart->gambar, PATHINFO_EXTENSION)) === 'pdf' ? 'true' : 'false' }};
+    const BOX_PCT = 4.8; // lebar kotak nomor (% lebar gambar), tinggi mengikuti (persegi)
 
-    const mappedParts = [
-      @foreach($sparepart->sparepartParts as $sp)
-        {
-          id: {{ $sp->id }},
-          nomor_referensi: "{{ $sp->nomor_referensi }}",
-          jumlah: {{ $sp->jumlah ?? 1 }},
-          pos_x: {{ $sp->pos_x ?? 0 }},
-          pos_y: {{ $sp->pos_y ?? 0 }},
-          lebar: {{ $sp->lebar ?? 4.8 }},
-          tinggi: {{ $sp->tinggi ?? 4.8 }},
-          part_nama: "{{ $sp->part ? ($sp->part->nama_parts ?? $sp->part->nama_part) : '-' }}",
-          part_kode: "{{ $sp->part ? ($sp->part->kode_parts ?? $sp->part->kode_part) : '-' }}"
-        },
-      @endforeach
-    ];
+    const mappedParts = @json($mappingsData);
 
+    const imageWrapper = document.getElementById('imageWrapper');
+    const sparepartImg = document.getElementById('sparepartImg');
+    const gSaved = document.getElementById('gSaved');
     const markersContainer = document.getElementById('markersContainer');
+    let activeRef = null;
+    let hoverRef = null;
 
     if (isPdf && fileUrl) {
       const pdfCanvas = document.getElementById('pdfCanvas');
@@ -368,80 +448,139 @@
         return page.render({ canvasContext: context, viewport: viewport }).promise;
       }).then(function () {
         if (pdfSpinner) pdfSpinner.style.display = 'none';
-        renderMarkers();
+        renderAnnotations();
       }).catch(function (err) {
         console.error('Error loading PDF:', err);
       });
     } else {
-      renderMarkers();
+      renderAnnotations();
+      if (sparepartImg) {
+        sparepartImg.addEventListener('load', renderArrows);
+      }
+    }
+
+    if (imageWrapper && window.ResizeObserver) {
+      new ResizeObserver(renderArrows).observe(imageWrapper);
+    }
+
+    function escapeAttr(val) {
+      return String(val ?? '').replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function renderArrows() {
+      if (!imageWrapper || !gSaved) return;
+      const W = imageWrapper.clientWidth;
+      const H = imageWrapper.clientHeight;
+      if (!W || !H) return;
+
+      let arrowsHtml = '';
+      mappedParts.forEach(m => {
+        if (!Array.isArray(m.penanda) || !m.penanda.length) return;
+        const cleanRef = String(m.nomor_referensi).trim();
+        const isActive = activeRef !== null && cleanRef === activeRef;
+        const isHover = !isActive && hoverRef !== null && cleanRef === hoverRef;
+        const cls = ['arrow-line', isActive ? 'active' : '', isHover ? 'hover-active' : ''].filter(Boolean).join(' ');
+
+        m.penanda.forEach(p => {
+          const x1 = (p.tail_x / 100) * W;
+          const y1 = (p.tail_y / 100) * H;
+          const x2 = (p.tip_x / 100) * W;
+          const y2 = (p.tip_y / 100) * H;
+          arrowsHtml += `<line class="${cls}" data-ref="${escapeAttr(cleanRef)}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ah)"/>`;
+        });
+      });
+
+      gSaved.innerHTML = arrowsHtml;
+    }
+
+    function createMarkerElement(m, leftStyle, topStyle, widthStyle, heightStyle, isLegacy) {
+      const cleanRef = String(m.nomor_referensi).trim();
+      const marker = document.createElement('div');
+      marker.className = isLegacy ? 'marker-box legacy' : 'marker-box';
+      marker.dataset.id = m.id;
+      marker.dataset.ref = cleanRef;
+      marker.textContent = cleanRef;
+      marker.style.left = leftStyle;
+      marker.style.top = topStyle;
+      marker.style.width = widthStyle;
+      if (heightStyle) {
+        marker.style.height = heightStyle;
+      }
+      marker.title = `Ref: ${cleanRef} | Kode: ${m.part_kode} | Nama: ${m.part_nama}`;
+
+      marker.addEventListener('click', function (e) {
+        e.stopPropagation();
+        highlightByRef(cleanRef);
+      });
+
+      marker.addEventListener('mouseenter', function () {
+        highlightHoverByRef(cleanRef, true);
+      });
+
+      marker.addEventListener('mouseleave', function () {
+        highlightHoverByRef(cleanRef, false);
+      });
+
+      return marker;
     }
 
     function renderMarkers() {
       if (!markersContainer) return;
       markersContainer.innerHTML = '';
 
-      mappedParts.forEach(p => {
-        const marker = document.createElement('div');
-        marker.className = 'marker-box';
-        marker.dataset.id = p.id;
-        marker.dataset.ref = String(p.nomor_referensi).trim();
-        marker.textContent = p.nomor_referensi;
-        marker.style.left = p.pos_x + '%';
-        marker.style.top = p.pos_y + '%';
-        marker.style.width = p.lebar + '%';
-        marker.style.height = p.tinggi + '%';
-        marker.title = `Ref: ${p.nomor_referensi} | Kode: ${p.part_kode} | Nama: ${p.part_nama}`;
+      mappedParts.forEach(m => {
+        if (Array.isArray(m.penanda) && m.penanda.length > 0) {
+          m.penanda.forEach(p => {
+            markersContainer.appendChild(
+              createMarkerElement(m, p.box_x + '%', p.box_y + '%', BOX_PCT + '%', null, false)
+            );
+          });
+        } else if (m.pos_x !== null && m.pos_y !== null) {
+          markersContainer.appendChild(
+            createMarkerElement(m, m.pos_x + '%', m.pos_y + '%', m.lebar + '%', m.tinggi + '%', true)
+          );
+        }
+      });
 
-        marker.addEventListener('click', function (e) {
-          e.stopPropagation();
-          highlightByRef(p.nomor_referensi);
-        });
+      syncHighlightClasses(false);
+    }
 
-        marker.addEventListener('mouseenter', function () {
-          highlightHoverByRef(p.nomor_referensi, true);
-        });
+    function renderAnnotations() {
+      renderMarkers();
+      renderArrows();
+    }
 
-        marker.addEventListener('mouseleave', function () {
-          highlightHoverByRef(p.nomor_referensi, false);
-        });
+    function syncHighlightClasses(scrollToRow) {
+      document.querySelectorAll('.marker-box, .arrow-line').forEach(el => {
+        const isActive = activeRef !== null && el.dataset.ref === activeRef;
+        const isHover = !isActive && hoverRef !== null && el.dataset.ref === hoverRef;
+        el.classList.toggle('active', isActive);
+        el.classList.toggle('hover-active', isHover);
+      });
 
-        markersContainer.appendChild(marker);
+      document.querySelectorAll('tr[data-ref]').forEach(row => {
+        const isActive = activeRef !== null && row.dataset.ref === activeRef;
+        const isHover = !isActive && hoverRef !== null && row.dataset.ref === hoverRef;
+        row.classList.toggle('table-active-custom', isActive);
+        row.classList.toggle('table-hover-custom', isHover);
+        if (isActive && scrollToRow) {
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
       });
     }
 
-    // Sorotan 2-Arah berdasarkan Nomor Referensi (Sorot SEMUA marker dengan ref yang sama & baris tabel)
+    // Sorotan 2-Arah berdasarkan Nomor Referensi (Sorot SEMUA panah & marker dengan ref yang sama & baris tabel)
     function highlightByRef(ref) {
-      const cleanRef = String(ref).trim();
-
-      document.querySelectorAll('.marker-box, tr[data-ref]').forEach(el => {
-        el.classList.remove('active', 'table-active-custom');
-      });
-
-      const activeMarkers = document.querySelectorAll(`.marker-box[data-ref="${cleanRef}"]`);
-      activeMarkers.forEach(m => m.classList.add('active'));
-
-      const activeRow = document.querySelector(`tr[data-ref="${cleanRef}"]`);
-      if (activeRow) {
-        activeRow.classList.add('table-active-custom');
-        activeRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+      activeRef = String(ref).trim();
+      syncHighlightClasses(true);
     }
 
     function highlightHoverByRef(ref, isHover) {
       const cleanRef = String(ref).trim();
-
-      document.querySelectorAll(`.marker-box[data-ref="${cleanRef}"]`).forEach(m => {
-        if (!m.classList.contains('active')) {
-          if (isHover) m.classList.add('hover-active');
-          else m.classList.remove('hover-active');
-        }
-      });
-
-      const row = document.querySelector(`tr[data-ref="${cleanRef}"]`);
-      if (row && !row.classList.contains('table-active-custom')) {
-        if (isHover) row.classList.add('table-hover-custom');
-        else row.classList.remove('table-hover-custom');
-      }
+      hoverRef = isHover ? cleanRef : (hoverRef === cleanRef ? null : hoverRef);
+      syncHighlightClasses(false);
     }
 
     // Event listener hover & click pada baris tabel
