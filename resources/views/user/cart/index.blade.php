@@ -229,6 +229,15 @@
       `;
     }
 
+    async function confirmAction(options) {
+      if (typeof Swal !== 'undefined') {
+        const confirmation = await Swal.fire(options);
+        return confirmation.isConfirmed;
+      }
+
+      return window.confirm(`${options.title}\n${options.text}`);
+    }
+
     function updateCartQty(key, newQty) {
       if (newQty < 1) return;
 
@@ -317,28 +326,39 @@
     document.querySelectorAll('.btn-remove').forEach(btn => {
       btn.addEventListener('click', function () {
         const key = this.dataset.key;
-        if (!confirm('Apakah Anda yakin ingin menghapus part ini dari keranjang?')) return;
+        const removeUrl = `{{ url('/cart/remove') }}/${encodeURIComponent(key)}`;
 
-        const removeUrl = `{{ url('/cart/remove') }}/${key}`;
+        confirmAction({
+          icon: 'warning',
+          title: 'Hapus Part?',
+          text: 'Part ini akan dihapus dari keranjang.',
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Hapus',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#dc3545',
+          cancelButtonColor: '#6c757d',
+          reverseButtons: true
+        }).then(confirmed => {
+          if (!confirmed) return;
 
-        fetch(removeUrl, {
-          method: 'DELETE',
-          headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Accept': 'application/json'
-          }
-        })
-        .then(res => res.json())
-        .then(data => {
-          if (data.success) {
+          return fetch(removeUrl, {
+            method: 'DELETE',
+            headers: {
+              'X-CSRF-TOKEN': '{{ csrf_token() }}',
+              'Accept': 'application/json'
+            }
+          })
+          .then(async res => {
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+              throw new Error(data.message || 'Gagal menghapus part.');
+            }
+
             window.location.reload();
-          } else {
-            showAlert('danger', data.message || 'Gagal menghapus part.');
-          }
-        })
-        .catch(err => {
+          });
+        }).catch(err => {
           console.error(err);
-          showAlert('danger', 'Terjadi kesalahan saat menghapus part.');
+          showAlert('danger', err.message || 'Terjadi kesalahan saat menghapus part.');
         });
       });
     });
@@ -347,7 +367,7 @@
     const btnClearCart = document.getElementById('btnClearCart');
     if (btnClearCart) {
       btnClearCart.addEventListener('click', async function () {
-        const confirmation = await Swal.fire({
+        const confirmed = await confirmAction({
           icon: 'warning',
           title: 'Kosongkan Keranjang?',
           text: 'Seluruh part di dalam keranjang akan dihapus.',
@@ -359,27 +379,29 @@
           reverseButtons: true
         });
 
-        if (!confirmation.isConfirmed) return;
+        if (!confirmed) return;
 
-        fetch(clearUrl, {
-          method: 'POST',
-          headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Accept': 'application/json'
+        btnClearCart.disabled = true;
+        try {
+          const response = await fetch(clearUrl, {
+            method: 'POST',
+            headers: {
+              'X-CSRF-TOKEN': '{{ csrf_token() }}',
+              'Accept': 'application/json'
+            }
+          });
+          const data = await response.json();
+
+          if (!response.ok || !data.success) {
+            throw new Error(data.message || 'Gagal mengosongkan keranjang.');
           }
-        })
-        .then(res => res.json())
-        .then(data => {
-          if (data.success) {
-            window.location.reload();
-          } else {
-            showAlert('danger', data.message || 'Gagal mengosongkan keranjang.');
-          }
-        })
-        .catch(err => {
+
+          window.location.reload();
+        } catch (err) {
           console.error(err);
-          showAlert('danger', 'Terjadi kesalahan saat mengosongkan keranjang.');
-        });
+          btnClearCart.disabled = false;
+          showAlert('danger', err.message || 'Terjadi kesalahan saat mengosongkan keranjang.');
+        }
       });
     }
 
