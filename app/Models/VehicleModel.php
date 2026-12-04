@@ -26,4 +26,9 @@ class VehicleModel extends Model
     {
         return $this->belongsTo(VolumeMesin::class, 'id_volume');
     }
+
+    public function tipeKendaraans()
+    {
+        return $this->hasMany(TipeKendaraan::class, 'id_model');
+    }
 }

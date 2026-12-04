@@ -13,4 +13,14 @@ class Kategori extends Model
         'kode',
         'deskripsi',
     ];
+
+    public function models()
+    {
+        return $this->hasMany(VehicleModel::class, 'id_kategori');
+    }
+
+    public function tipeKendaraans()
+    {
+        return $this->hasMany(TipeKendaraan::class, 'id_kategori');
+    }
 }

@@ -127,6 +127,12 @@
                           </div>
                           <div class="modal-body">
                             Apakah Anda yakin ingin menghapus model <strong>{{ $item->nama }}</strong>?
+                            @if($item->tipe_kendaraans_count)
+                              <div class="alert alert-warning mt-3 mb-0">
+                                Model ini masih digunakan oleh {{ $item->tipe_kendaraans_count }} data di tabel <strong>tipe_kendaraan</strong>.
+                                Jika dihapus, data tipe kendaraan yang menggunakan model ini beserta baris relasi sparepart-nya akan ikut terhapus, tetapi data sparepart tetap ada.
+                              </div>
+                            @endif
                           </div>
                           <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>

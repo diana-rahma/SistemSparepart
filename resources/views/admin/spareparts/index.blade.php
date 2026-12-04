@@ -139,6 +139,14 @@
                           </div>
                           <div class="modal-body">
                             Apakah Anda yakin ingin menghapus sparepart <strong>{{ $item->nama_sparepart }}</strong>?
+                            @if($item->sparepart_parts_count || $item->tipe_kendaraans_count || $item->carts_count || $item->order_items_count)
+                              <div class="alert alert-warning mt-3 mb-0">
+                                Sparepart ini masih digunakan pada {{ $item->sparepart_parts_count }} data di tabel <strong>sparepart_part</strong>,
+                                {{ $item->tipe_kendaraans_count }} data di tabel <strong>tipekendaraan_sparepart</strong>,
+                                {{ $item->carts_count }} data di tabel <strong>carts</strong>, dan {{ $item->order_items_count }} data di tabel <strong>order_items</strong>.
+                                Jika dihapus, mapping part dan relasi tipe kendaraan akan ikut terhapus; data keranjang dan pesanan tetap tersimpan.
+                              </div>
+                            @endif
                           </div>
                           <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>

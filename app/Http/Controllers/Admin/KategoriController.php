@@ -15,7 +15,8 @@ class KategoriController extends Controller
     {
         $search = $request->input('search');
 
-        $kategoris = Kategori::when($search, function ($query, $search) {
+        $kategoris = Kategori::withCount(['models', 'tipeKendaraans'])
+            ->when($search, function ($query, $search) {
                 return $query->where('nama', 'like', "%{$search}%")
                              ->orWhere('kode', 'like', "%{$search}%")
                              ->orWhere('deskripsi', 'like', "%{$search}%");

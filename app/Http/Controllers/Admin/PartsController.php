@@ -13,7 +13,8 @@ class PartsController extends Controller
     {
         $search = $request->input('search');
 
-        $parts = Parts::when($search, function ($query, $search) {
+        $parts = Parts::withCount(['stok', 'sparepartParts'])
+            ->when($search, function ($query, $search) {
                 return $query->where('nama_parts', 'like', "%{$search}%");
             })
             ->oldest()

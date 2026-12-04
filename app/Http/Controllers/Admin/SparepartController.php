@@ -18,7 +18,8 @@ class SparepartController extends Controller
     {
         $search = $request->input('search');
 
-        $spareparts = Sparepart::when($search, function ($query, $search) {
+        $spareparts = Sparepart::withCount(['sparepartParts', 'tipeKendaraans', 'carts', 'orderItems'])
+            ->when($search, function ($query, $search) {
                 return $query->where('nama_sparepart', 'like', "%{$search}%");
             })
             ->oldest()

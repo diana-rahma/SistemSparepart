@@ -127,6 +127,13 @@
                           </div>
                           <div class="modal-body">
                             Apakah Anda yakin ingin menghapus parts <strong>{{ $item->nama_parts }}</strong>?
+                            @if($item->stok_count || $item->sparepart_parts_count)
+                              <div class="alert alert-warning mt-3 mb-0">
+                                Part ini masih digunakan pada {{ $item->stok_count }} data di tabel <strong>stocks</strong>
+                                dan {{ $item->sparepart_parts_count }} data di tabel <strong>sparepart_part</strong>.
+                                Jika dihapus, data stok dan mapping part tersebut juga akan ikut terhapus.
+                              </div>
+                            @endif
                           </div>
                           <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>

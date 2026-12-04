@@ -127,6 +127,13 @@
                           </div>
                           <div class="modal-body">
                             Apakah Anda yakin ingin menghapus kategori <strong>{{ $item->nama }}</strong>?
+                            @if($item->models_count || $item->tipe_kendaraans_count)
+                              <div class="alert alert-warning mt-3 mb-0">
+                                Kategori ini masih digunakan pada {{ $item->models_count }} data di tabel <strong>models</strong>
+                                dan {{ $item->tipe_kendaraans_count }} data di tabel <strong>tipe_kendaraan</strong>.
+                                Jika dihapus, referensi kategori pada data tersebut akan dikosongkan.
+                              </div>
+                            @endif
                           </div>
                           <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>

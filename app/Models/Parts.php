@@ -34,4 +34,9 @@ class Parts extends Model
     {
         return $this->hasOne(Stok::class, 'part_id');
     }
+
+    public function sparepartParts()
+    {
+        return $this->hasMany(SparepartPart::class, 'part_id');
+    }
 }

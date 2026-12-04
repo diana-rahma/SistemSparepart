@@ -53,4 +53,14 @@ class Sparepart extends Model
         return $this->belongsToMany(TipeKendaraan::class, 'tipekendaraan_sparepart', 'sparepart_id', 'tipekendaraan_id')
             ->withTimestamps();
     }
+
+    public function carts()
+    {
+        return $this->hasMany(Cart::class, 'sparepart_id');
+    }
+
+    public function orderItems()
+    {
+        return $this->hasMany(OrderItem::class, 'sparepart_id');
+    }
 }

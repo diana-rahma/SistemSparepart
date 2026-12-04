@@ -12,7 +12,8 @@ class ModelController extends Controller
     {
         $search = $request->input('search');
 
-        $models = AppModel::when($search, function ($query, $search) {
+        $models = AppModel::withCount('tipeKendaraans')
+            ->when($search, function ($query, $search) {
                 return $query->where('nama', 'like', "%{$search}%")
                              ->orWhere('kode', 'like', "%{$search}%")
                              ->orWhere('deskripsi', 'like', "%{$search}%");
