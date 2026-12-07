@@ -182,7 +182,7 @@
                 @endforelse
               </div>
 
-              <div class="mt-4 pt-2 border-top d-flex justify-content-between align-items-center">
+              <div class="mt-4 pt-2 border-top d-flex justify-content-end align-items-center">
                 <button type="submit" class="btn btn-primary fw-bold px-4">
                   <i class="bi bi-save me-1"></i>Simpan & Hubungkan Sparepart
                 </button>

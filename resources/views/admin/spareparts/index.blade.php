@@ -49,7 +49,7 @@
           <h3 class="card-title fw-bold m-0">Daftar Sparepart</h3>
         </div>
         
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
           <form action="{{ route('admin.spareparts.index') }}" method="GET" class="d-flex gap-2">
             <div class="input-group input-group-sm" style="width: 220px;">
               <input type="text" name="search" class="form-control" placeholder="Cari sparepart..." value="{{ request('search') }}">

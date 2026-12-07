@@ -62,6 +62,25 @@
     <link rel="stylesheet" href="{{ asset('dist/css/adminlte.css') }}" />
     <!--end::Required Plugin(AdminLTE)-->
 
+    <style>
+      /* Prevent AdminLTE clearfix ::after from becoming a 3rd flex item inside flex card headers/bodies/footers */
+      .card-header[class*="d-"][class*="flex"]::after,
+      .card-body[class*="d-"][class*="flex"]::after,
+      .card-footer[class*="d-"][class*="flex"]::after {
+        display: none;
+        content: none;
+      }
+
+      .card-footer nav {
+        width: 100%;
+      }
+
+      .card-footer nav p,
+      .card-footer .pagination {
+        margin-bottom: 0;
+      }
+    </style>
+
     <!-- apexcharts -->
     <link
       rel="stylesheet"
