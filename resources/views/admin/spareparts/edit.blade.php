@@ -26,7 +26,7 @@
     <div class="row">
       <div class="col-md-8 mx-auto">
         <div class="card card-warning card-outline mb-4 shadow-sm">
-          <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h3 class="card-title fw-bold m-0">Edit Sparepart: {{ $sparepart->nama_sparepart }}</h3>
             <a href="{{ route('admin.spareparts.mapping', $sparepart->id) }}" class="btn btn-sm btn-primary">
               <i class="bi bi-crosshair me-1"></i> Buka Mapping Gambar
@@ -108,7 +108,7 @@
 
             </div>
 
-            <div class="card-footer d-flex justify-content-between">
+            <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
               <a href="{{ route('admin.spareparts.index') }}" class="btn btn-secondary">
                 <i class="bi bi-arrow-left me-1"></i> Batal
               </a>

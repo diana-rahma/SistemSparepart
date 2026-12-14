@@ -7,7 +7,8 @@
     border: none;
   }
   .qty-input-group {
-    max-width: 120px;
+    min-width: 112px;
+    max-width: 128px;
     margin: 0 auto;
   }
   .qty-btn {
@@ -22,26 +23,6 @@
   .qty-number {
     text-align: center;
     font-weight: 700;
-  }
-  .cart-table-header {
-    position: relative;
-    padding-right: 140px;
-  }
-  .cart-count-badge {
-    position: absolute;
-    top: 12px;
-    right: 16px;
-    z-index: 2;
-  }
-  .cart-footer {
-    position: relative;
-    min-height: 70px;
-    padding-right: 190px;
-  }
-  .btn-clear-cart {
-    position: absolute;
-    right: 16px;
-    bottom: 14px;
   }
 </style>
 @endpush
@@ -93,11 +74,11 @@
         <!-- Left Column: Table of Cart Items -->
         <div class="col-lg-8 mb-4">
           <div class="card shadow-sm cart-card">
-            <div class="card-header bg-white py-3 cart-table-header">
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
               <h5 class="fw-bold m-0 text-dark fs-6">
                 <i class="bi bi-list-stars text-primary me-2"></i>Daftar Item Keranjang
               </h5>
-              <span class="badge bg-primary rounded-pill px-3 py-2 cart-count-badge" id="cartCountBadge">{{ count($cart) }} Jenis Part</span>
+              <span class="badge bg-primary rounded-pill px-3 py-2" id="cartCountBadge">{{ count($cart) }} Jenis Part</span>
             </div>
             <div class="card-body p-0">
               <div class="table-responsive">
@@ -150,11 +131,11 @@
                 </table>
               </div>
             </div>
-            <div class="card-footer bg-white border-top py-3 cart-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div class="card-footer bg-white border-top py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
               <a href="{{ route('spareparts.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
                 <i class="bi bi-arrow-left me-1"></i>Tambah Part Lain
               </a>
-              <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 btn-clear-cart" id="btnClearCart">
+              <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" id="btnClearCart">
                 <i class="bi bi-trash3 me-1"></i>Kosongkan Keranjang
               </button>
             </div>

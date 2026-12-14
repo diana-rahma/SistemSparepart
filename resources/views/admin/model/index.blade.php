@@ -50,7 +50,7 @@
         </div>
         
         <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-          <form action="{{ route('admin.model.index') }}" method="GET" class="d-flex gap-2">
+          <form action="{{ route('admin.model.index') }}" method="GET" class="d-flex flex-wrap gap-2">
             <div class="input-group input-group-sm" style="width: 220px;">
               <input type="text" name="search" class="form-control" placeholder="Cari model..." value="{{ request('search') }}">
               <button class="btn btn-outline-secondary" type="submit">
@@ -164,7 +164,7 @@
      
       @if($models->hasPages())
           <div class="card-footer bg-white">
-              <div class="d-flex justify-content-end">
+              <div class="d-flex justify-content-center justify-content-sm-end">
                   {{ $models->links('pagination::bootstrap-5') }}
               </div>
           </div>

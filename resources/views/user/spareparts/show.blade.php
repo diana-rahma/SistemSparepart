@@ -87,7 +87,7 @@
           </div>
           <div class="col-md-7">
             <span class="badge bg-white text-primary mb-2 fw-semibold">Tipe Kendaraan Terpilih</span>
-            <h2 class="fw-bold m-0 text-white">{{ $tipeKendaraan->nama }}</h2>
+            <h2 class="fw-bold m-0 text-white" style="font-size: clamp(1.35rem, 3vw, 2rem);">{{ $tipeKendaraan->nama }}</h2>
             <div class="d-flex flex-wrap gap-2 mt-2">
               @if($tipeKendaraan->model)
                 <span class="badge bg-white bg-opacity-25 text-white border"><i class="bi bi-car-front me-1"></i>Model: {{ $tipeKendaraan->model->nama }}</span>
@@ -103,7 +103,7 @@
               @endif
             </div>
           </div>
-          <div class="col-md-3 text-end">
+          <div class="col-md-3 text-start text-md-end">
             <span class="fs-3 fw-bold d-block">{{ $tipeKendaraan->spareparts->count() }} Sparepart</span>
             <small class="opacity-75">Tersedia pada kendaraan ini</small>
           </div>
@@ -112,7 +112,7 @@
     </div>
 
     <!-- SPAREPARTS GRID SECTION -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <h5 class="fw-bold mb-0 text-dark">
         <i class="bi bi-gear-wide-connected text-primary me-2"></i>Pilih Diagram Sparepart
       </h5>

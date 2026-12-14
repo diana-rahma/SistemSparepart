@@ -109,7 +109,7 @@
               </div>
             </div>
 
-            <div class="card-footer bg-light d-flex justify-content-between align-items-center py-3">
+            <div class="card-footer bg-light d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
               <a href="{{ route('admin.orders.index') }}" class="btn btn-secondary">
                 <i class="bi bi-arrow-left me-1"></i> Kembali
               </a>
@@ -128,28 +128,30 @@
             </h5>
           </div>
           <div class="card-body">
-            <table class="table table-sm table-borderless mb-0">
-              <tr>
-                <td class="text-muted" style="width: 140px;">Nama Pemesan</td>
-                <td class="fw-semibold">: {{ $order->user?->name ?? 'Pelanggan (Guest)' }}</td>
-              </tr>
-              <tr>
-                <td class="text-muted">Email</td>
-                <td>: {{ $order->user?->email ?? '-' }}</td>
-              </tr>
-              <tr>
-                <td class="text-muted">Waktu Pesan</td>
-                <td>: {{ $order->created_at?->translatedFormat('d F Y, H:i') ?? '-' }} WIB</td>
-              </tr>
-              <tr>
-                <td class="text-muted">Total Jenis Part</td>
-                <td>: {{ $order->total_types ?? $order->items->count() }} jenis</td>
-              </tr>
-              <tr>
-                <td class="text-muted">Total Jumlah</td>
-                <td>: {{ $order->total_items ?? $order->items->sum('jumlah') }} pcs</td>
-              </tr>
-            </table>
+            <div class="table-responsive">
+              <table class="table table-sm table-borderless mb-0">
+                <tr>
+                  <td class="text-muted" style="width: 140px;">Nama Pemesan</td>
+                  <td class="fw-semibold">: {{ $order->user?->name ?? 'Pelanggan (Guest)' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">Email</td>
+                  <td class="text-break">: {{ $order->user?->email ?? '-' }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">Waktu Pesan</td>
+                  <td>: {{ $order->created_at?->translatedFormat('d F Y, H:i') ?? '-' }} WIB</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">Total Jenis Part</td>
+                  <td>: {{ $order->total_types ?? $order->items->count() }} jenis</td>
+                </tr>
+                <tr>
+                  <td class="text-muted">Total Jumlah</td>
+                  <td>: {{ $order->total_items ?? $order->items->sum('jumlah') }} pcs</td>
+                </tr>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -157,7 +159,7 @@
       <!-- Kolom Kanan: Rincian Barang yang Dipesan -->
       <div class="col-lg-7 mb-4">
         <div class="card shadow-sm">
-          <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h5 class="card-title fw-bold m-0 text-dark">
               <i class="bi bi-box-seam text-primary me-2"></i>Daftar Part yang Dipesan
             </h5>

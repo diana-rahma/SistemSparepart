@@ -30,7 +30,7 @@
     <!--begin::Row-->
     <div class="row">
       <!--begin::Col-->
-      <div class="col-lg-3 col-6">
+      <div class="col-lg-3 col-sm-6 col-12">
         <!--begin::Small Box Widget 1-->
         <div class="small-box text-bg-primary">
           <div class="inner">
@@ -48,7 +48,7 @@
       </div>
       <!--end::Col-->
 
-      <div class="col-lg-3 col-6">
+      <div class="col-lg-3 col-sm-6 col-12">
         <!--begin::Small Box Widget 2-->
         <div class="small-box text-bg-success">
           <div class="inner">
@@ -66,7 +66,7 @@
       </div>
       <!--end::Col-->
 
-      <div class="col-lg-3 col-6">
+      <div class="col-lg-3 col-sm-6 col-12">
         <!--begin::Small Box Widget 3-->
         <div class="small-box text-bg-warning">
           <div class="inner">
@@ -84,7 +84,7 @@
       </div>
       <!--end::Col-->
 
-      <div class="col-lg-3 col-6">
+      <div class="col-lg-3 col-sm-6 col-12">
         <!--begin::Small Box Widget 4-->
         <div class="small-box text-bg-danger">
           <div class="inner">

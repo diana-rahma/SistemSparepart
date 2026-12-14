@@ -108,7 +108,7 @@
               <p class="text-muted fs-7 mb-0 mt-2"><i class="bi bi-info-circle me-1"></i>{{ $tipeKendaraan->deskripsi }}</p>
             @endif
           </div>
-          <div class="col-md-3 text-end">
+          <div class="col-md-3 text-start text-md-end">
             <a href="{{ route('admin.tipe_kendaraan.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill">
               <i class="bi bi-arrow-left me-1"></i>Kembali ke Daftar Sarana
             </a>
@@ -121,7 +121,7 @@
       <!-- 2. FORM PILIH SPAREPART -->
       <div class="col-lg-6 mb-4">
         <div class="card shadow-sm h-100 border-0">
-          <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+          <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h5 class="card-title fw-bold m-0 text-dark">
               <i class="bi bi-plus-circle text-primary me-2"></i>Pilih Sparepart untuk Ditambahkan
             </h5>
@@ -144,7 +144,7 @@
                     $isAttached = in_array($sp->id, $attachedIds);
                   @endphp
                   <div class="sparepart-item-option mb-2" data-nama="{{ strtolower($sp->nama_sparepart) }}">
-                    <div class="form-check sparepart-checkbox-card p-3 d-flex align-items-center justify-content-between {{ $isAttached ? 'attached' : '' }}">
+                    <div class="form-check sparepart-checkbox-card p-3 d-flex flex-wrap align-items-center justify-content-between gap-2 {{ $isAttached ? 'attached' : '' }}">
                       <div class="d-flex align-items-center gap-3">
                         <input 
                           class="form-check-input ms-0 me-2" 

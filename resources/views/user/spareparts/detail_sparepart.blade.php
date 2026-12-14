@@ -64,7 +64,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 11px;
+    font-size: clamp(8px, 1.8vw, 11px);
     font-weight: 700;
     color: #0b5ed7;
     cursor: pointer;
@@ -178,7 +178,7 @@
       <div class="card-body p-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div>
           <span class="badge bg-white text-primary mb-2 fw-semibold">Diagram Sparepart</span>
-          <h2 class="fw-bold m-0 text-white">{{ $sparepart->nama_sparepart }}</h2>
+          <h2 class="fw-bold m-0 text-white" style="font-size: clamp(1.35rem, 3vw, 2rem);">{{ $sparepart->nama_sparepart }}</h2>
           @if(isset($tipeKendaraan))
             <small class="opacity-75 d-block mt-1"><i class="bi bi-car-front me-1"></i>Kendaraan: {{ $tipeKendaraan->nama }}</small>
           @endif
@@ -245,7 +245,7 @@
       <!-- Right Column: Mapped Parts List Table -->
       <div class="col-lg-6 mb-4">
         <div class="card shadow-sm border-0" style="border-radius: 12px;">
-          <div class="card-header bg-white border-bottom-0 py-3 d-flex justify-content-between align-items-center">
+          <div class="card-header bg-white border-bottom-0 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h5 class="fw-bold m-0 text-dark fs-6">
               <i class="bi bi-list-check text-primary me-2"></i>Daftar Komponen Part Terkait
             </h5>
@@ -313,13 +313,13 @@
           </div>
           
 
-          <div class="card-footer bg-white border-top py-3 d-flex align-items-center flex-wrap gap-2"
+          <div class="card-footer bg-white border-top py-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
               style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
               <span class="text-muted small fw-semibold" id="selectedCountText">
                   0 komponen dipilih
               </span>
               <button type="button"
-                      class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold ms-auto"
+                      class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold"
                       id="btnCekStok">
                   <i class="bi bi-box-seam me-2"></i>Cek Stok Sparepart
               </button>
@@ -363,13 +363,13 @@
             </div>
           </div>
 
-          <div class="card-footer bg-white border-top py-3 d-flex align-items-center flex-wrap gap-2"
+          <div class="card-footer bg-white border-top py-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
               style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
               <span class="text-muted small fw-semibold" id="cartResultItemCountText">
                   Komponen siap dimasukkan ke keranjang
               </span>
               <button type="button"
-                      class="btn btn-success rounded-pill px-4 shadow-sm fw-bold ms-auto"
+                      class="btn btn-success rounded-pill px-4 shadow-sm fw-bold"
                       id="btnAddToCart">
                   <i class="bi bi-cart-plus-fill me-2"></i>Tambah ke Keranjang
               </button>

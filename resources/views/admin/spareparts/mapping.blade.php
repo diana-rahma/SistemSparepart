@@ -15,7 +15,7 @@
   .arrow-line.active{stroke:#dc3545;stroke-width:3.5}
   .arrow-line.draft{stroke-dasharray:6 4;stroke:#198754}
 
-  .marker-box{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1/1;border:2px solid #0d6efd;background:#fff;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#0b5ed7;cursor:pointer;pointer-events:auto;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .marker-box{position:absolute;transform:translate(-50%,-50%);aspect-ratio:1/1;border:2px solid #0d6efd;background:#fff;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:clamp(8px, 1.8vw, 11px);font-weight:700;color:#0b5ed7;cursor:pointer;pointer-events:auto;box-shadow:0 1px 3px rgba(0,0,0,.25)}
   .marker-box.active{background:#dc3545;border-color:#dc3545;color:#fff;box-shadow:0 0 0 4px rgba(220,53,69,.3)}
   .marker-box.preview{pointer-events:none;border-style:dashed;border-color:#198754;color:#198754;background:#fff}
   .marker-del{display:none;position:absolute;top:-9px;right:-9px;width:16px;height:16px;border-radius:50%;background:#212529;color:#fff;font-size:12px;line-height:16px;text-align:center}
@@ -59,10 +59,10 @@
     <div id="alertContainer"></div>
 
     <div class="card card-outline card-primary mb-4 shadow-sm">
-      <div class="card-header d-flex justify-content-between align-items-center">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h5 class="card-title fw-bold m-0"><i class="bi bi-info-circle me-1"></i> Sparepart: {{ $sparepart->nama_sparepart }}</h5>
-        <div>
-          <a href="{{ route('admin.spareparts.edit', $sparepart->id) }}" class="btn btn-outline-warning btn-sm me-1"><i class="bi bi-pencil-square me-1"></i> Edit Detail</a>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ route('admin.spareparts.edit', $sparepart->id) }}" class="btn btn-outline-warning btn-sm"><i class="bi bi-pencil-square me-1"></i> Edit Detail</a>
           <a href="{{ route('admin.spareparts.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar</a>
         </div>
       </div>
@@ -71,7 +71,7 @@
     <div class="row">
       <div class="col-lg-6 mb-4">
         <div class="card shadow-sm h-100">
-          <div class="card-header bg-light d-flex align-items-center justify-content-between">
+          <div class="card-header bg-light d-flex flex-wrap align-items-center justify-content-between gap-2">
             <span class="fw-bold"><i class="bi bi-image me-1"></i> Canvas Dokumen / Gambar</span>
             @if($sparepart->gambar)
               <button type="button" class="btn btn-sm btn-primary" id="btnTambah"><i class="bi bi-plus-circle me-1"></i>Tambah Mapping</button>
@@ -131,15 +131,15 @@
                 <div class="form-text d-none" id="partExistsNote">Part ini sudah ter-mapping. Nomor referensi dan unit mengikuti mapping yang ada, jumlah boleh diubah.</div>
               </div>
               <div class="row g-2 mb-3">
-                <div class="col-4">
+                <div class="col-12 col-sm-4">
                   <label for="fRef" class="form-label small fw-bold">Nomor Referensi <span class="text-danger">*</span></label>
                   <input type="text" id="fRef" class="form-control form-control-sm" placeholder="1, 2, 3A" required autocomplete="off">
                 </div>
-                <div class="col-4">
+                <div class="col-6 col-sm-4">
                   <label for="fJumlah" class="form-label small fw-bold">Jumlah <span class="text-danger">*</span></label>
                   <input type="number" id="fJumlah" class="form-control form-control-sm" value="1" min="1" required>
                 </div>
-                <div class="col-4">
+                <div class="col-6 col-sm-4">
                   <label for="fUnit" class="form-label small fw-bold">Unit <span class="text-danger">*</span></label>
                   <select id="fUnit" class="form-select form-select-sm" required>
                     <option value="">-- Pilih --</option>
@@ -148,7 +148,7 @@
                   </select>
                 </div>
               </div>
-              <div class="d-flex justify-content-end gap-2">
+              <div class="d-flex flex-wrap justify-content-end gap-2">
                 <button type="button" class="btn btn-sm btn-secondary" id="btnBatalArea"><i class="bi bi-x-circle me-1"></i>Batal</button>
                 <button type="submit" class="btn btn-sm btn-success" id="btnSimpanArea"><i class="bi bi-check-circle me-1"></i>Simpan Mapping</button>
               </div>
@@ -157,7 +157,7 @@
         </div>
 
         <div class="card shadow-sm">
-          <div class="card-header bg-light d-flex align-items-center justify-content-between py-2">
+          <div class="card-header bg-light d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
             <h6 class="card-title fw-bold m-0 fs-6"><i class="bi bi-list-check me-1"></i> Daftar Part Ter-mapping</h6>
             <span class="badge bg-primary" id="partCountBadge">0 Part</span>
           </div>

@@ -107,18 +107,18 @@
 
     <!-- CARD 2: Searchable Dropdown Filters -->
     <div class="card filter-card shadow-sm mb-4">
-      <div class="card-header bg-white border-bottom-0 pt-3 pb-0 position-relative">
-  <h5 class="card-title text-dark fw-bold mb-0">
-    <i class="bi bi-funnel-fill me-2 text-primary"></i>Filter Parameter Sparepart
-  </h5>
-  <button type="button" class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-3 me-3 z-2" id="btnResetFilters" style="z-index:2;">
-    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Filter
-  </button>
-</div>
+      <div class="card-header bg-white border-bottom-0 pt-3 pb-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5 class="card-title text-dark fw-bold mb-0">
+          <i class="bi bi-funnel-fill me-2 text-primary"></i>Filter Parameter Sparepart
+        </h5>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnResetFilters">
+          <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Filter
+        </button>
+      </div>
       <div class="card-body">
         <div class="row g-3">
           <!-- Kategori -->
-          <div class="col-sm-4">
+          <div class="col-12 col-md-4">
             <label for="filterKategori" class="form-label fw-semibold text-secondary fs-7">
               <i class="bi bi-grid-3x3-gap me-1"></i>Kategori
             </label>
@@ -131,7 +131,7 @@
           </div>
 
           <!-- Model -->
-          <div class="col-sm-4">
+          <div class="col-12 col-md-4">
             <label for="filterModel" class="form-label fw-semibold text-secondary fs-7">
               <i class="bi bi-car-front me-1"></i>Model
             </label>
@@ -144,7 +144,7 @@
           </div>
 
           <!-- Tahun -->
-          <div class="col-sm-4">
+          <div class="col-12 col-md-4">
             <label for="filterTahun" class="form-label fw-semibold text-secondary fs-7">
               <i class="bi bi-calendar-event me-1"></i>Tahun Pembuatan
             </label>
@@ -181,7 +181,7 @@
 
     <!-- SECTION 3: Hasil Pencarian & Grid Tipe Kendaraan (Tampil Setelah Searching) -->
     <div id="resultsSection" class="d-none">
-      <div class="d-flex justify-content-between align-items-center mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h5 class="fw-bold mb-0 text-dark">
           Hasil Pencarian Tipe Kendaraan <span class="badge bg-primary rounded-pill ms-1 fs-7" id="resultCount">0 Tipe Kendaraan</span>
         </h5>

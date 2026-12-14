@@ -203,15 +203,15 @@
                     <form action="{{ route('admin.orders.update', $order->id) }}" method="POST" class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                       @csrf
                       @method('PUT')
-                      <div class="d-flex align-items-center gap-2">
+                      <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
                         <label for="modal_status_{{ $order->id }}" class="form-label mb-0 fw-semibold text-secondary small text-uppercase">Ubah Status:</label>
-                        <select name="status" id="modal_status_{{ $order->id }}" class="form-select form-select-sm" style="width: 200px;">
+                        <select name="status" id="modal_status_{{ $order->id }}" class="form-select form-select-sm flex-grow-1 flex-sm-grow-0" style="min-width: 170px; max-width: 240px;">
                           @foreach($statuses as $st)
                             <option value="{{ $st }}" {{ $order->status === $st ? 'selected' : '' }}>{{ $st }}</option>
                           @endforeach
                         </select>
                       </div>
-                      <div class="d-flex gap-2">
+                      <div class="d-flex flex-wrap gap-2">
                         <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold">
                           <i class="bi bi-check-circle me-1"></i> Simpan Status
                         </button>
@@ -232,7 +232,7 @@
       
       @if($orders->hasPages())
           <div class="card-footer bg-white">
-              <div class="d-flex justify-content-end">
+              <div class="d-flex justify-content-center justify-content-sm-end">
                   {{ $orders->links('pagination::bootstrap-5') }}
               </div>
           </div>

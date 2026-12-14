@@ -13,7 +13,7 @@
 
 <header class="nav">
   <a class="logo" href="{{ url('/') }}"></a>
-  <div style="display: flex; gap: 10px; align-items: center;">
+  <div class="nav-actions">
     @auth
       @if(auth()->user()->isAdmin())
         <a class="btn btn-dark" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
@@ -22,7 +22,7 @@
       @endif
       <form method="POST" action="{{ route('logout') }}" style="display: inline;">
         @csrf
-        <button type="submit" class="btn btn-red" style="padding: 10px 16px; font-size: 14px;">Keluar</button>
+        <button type="submit" class="btn btn-red">Keluar</button>
       </form>
     @else
       <a class="btn btn-dark" href="{{ route('login') }}">Login</a>

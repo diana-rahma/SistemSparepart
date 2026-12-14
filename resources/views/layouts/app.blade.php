@@ -63,6 +63,16 @@
     <!--end::Required Plugin(AdminLTE)-->
 
     <style>
+      html,
+      body {
+        overflow-x: clip;
+      }
+
+      .app-wrapper,
+      .app-main {
+        min-width: 0;
+      }
+
       /* Prevent AdminLTE clearfix ::after from becoming a 3rd flex item inside flex card headers/bodies/footers */
       .card-header[class*="d-"][class*="flex"]::after,
       .card-body[class*="d-"][class*="flex"]::after,
@@ -78,6 +88,52 @@
       .card-footer nav p,
       .card-footer .pagination {
         margin-bottom: 0;
+      }
+
+      .pagination {
+        flex-wrap: wrap;
+        gap: 0.25rem;
+      }
+
+      .app-content-header h3 {
+        font-size: clamp(1.15rem, 2.4vw, 1.5rem);
+        word-break: break-word;
+      }
+
+      .app-content-header .breadcrumb {
+        flex-wrap: wrap;
+        margin-bottom: 0;
+      }
+
+      .app-header .dropdown-menu {
+        max-width: calc(100vw - 1.5rem);
+      }
+
+      .card-footer.d-flex {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      @media (max-width: 767.98px) {
+        .card-header.d-flex {
+          flex-wrap: wrap;
+          gap: 0.75rem;
+        }
+
+        .card-header .ms-auto {
+          width: 100%;
+          margin-left: 0 !important;
+        }
+
+        .card-header form {
+          width: 100%;
+          flex-wrap: wrap;
+        }
+
+        .card-header form .input-group,
+        .card-header form .form-select {
+          width: 100% !important;
+        }
       }
     </style>
 

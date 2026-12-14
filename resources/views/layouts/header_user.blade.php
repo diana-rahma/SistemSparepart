@@ -15,11 +15,11 @@
           <!--end::Start Navbar Links-->
 
           <!--begin::End Navbar Links-->
-          <ul class="navbar-nav ms-auto">
+          <ul class="navbar-nav ms-auto align-items-center gap-1 gap-md-2">
 
             <!--begin::Katalog Sparepart Link-->
             <li class="nav-item">
-              <a href="{{ route('spareparts.index') }}" class="nav-link" title="Katalog Sparepart">
+              <a href="{{ route('spareparts.index') }}" class="nav-link px-2 d-flex align-items-center gap-1" title="Katalog Sparepart">
                 <i class="bi bi-grid fs-5"></i>
                 <span class="d-none d-md-inline">Katalog Sparepart</span>
               </a>
@@ -28,7 +28,7 @@
             
             <!--begin::Cart Link-->
             <li class="nav-item">
-              <a href="{{ route('cart.index') }}" class="nav-link position-relative me-2" title="Keranjang Sparepart">
+              <a href="{{ route('cart.index') }}" class="nav-link position-relative px-2 me-1 me-md-2 d-flex align-items-center gap-1" title="Keranjang Sparepart">
                 <i class="bi bi-cart3 fs-5"></i>
                 <span class="d-none d-md-inline">Keranjang</span>
                 <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {{ $cartItemCount > 0 ? '' : 'd-none' }}" id="navCartBadge">
@@ -40,7 +40,7 @@
 
             <!--begin::Orders Link-->
             <li class="nav-item">
-              <a href="{{ route('orders.index') }}" class="nav-link {{ request()->routeIs('orders.*') ? 'active' : '' }}" title="Status Pesanan">
+              <a href="{{ route('orders.index') }}" class="nav-link px-2 d-flex align-items-center gap-1 {{ request()->routeIs('orders.*') ? 'active' : '' }}" title="Status Pesanan">
                 <i class="bi bi-bag-check fs-5"></i>
                 <span class="d-none d-md-inline">Pesanan</span>
               </a>
@@ -51,10 +51,10 @@
             @auth
               @if(auth()->user()->isAdmin())
                 <!--begin::Admin Shortcut Link-->
-                <li class="nav-item me-2">
-                  <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-danger btn-sm d-flex align-items-center gap-1 mt-1" title="Masuk ke Panel Administrator">
+                <li class="nav-item me-1 me-md-2">
+                  <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-danger btn-sm d-flex align-items-center gap-1 text-nowrap" title="Masuk ke Panel Administrator">
                     <i class="bi bi-shield-lock-fill"></i>
-                    <span>Panel Admin</span>
+                    <span class="d-none d-sm-inline">Panel Admin</span>
                   </a>
                 </li>
                 <!--end::Admin Shortcut Link-->
@@ -62,8 +62,8 @@
 
               <!--begin::User Menu Dropdown-->
               <li class="nav-item dropdown user-menu">
-                <a href="#" class="nav-link dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
-                  <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow-sm" style="width: 32px; height: 32px; font-weight: 600; font-size: 14px;">
+                <a href="#" class="nav-link dropdown-toggle d-flex align-items-center gap-2 px-2" data-bs-toggle="dropdown">
+                  <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" style="width: 32px; height: 32px; font-weight: 600; font-size: 14px;">
                     {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
                   </div>
                   <span class="d-none d-md-inline fw-semibold">{{ Auth::user()->name }}</span>

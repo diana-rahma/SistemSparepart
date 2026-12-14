@@ -82,13 +82,13 @@
                         </h5>
                     </div>
 
-                    <div class="card-body p-4">
+                    <div class="card-body p-3 p-sm-4">
 
                         <!-- Profile Identity -->
-                        <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
                             <div class="rounded-circle bg-primary-subtle
                                         text-primary d-flex align-items-center
-                                        justify-content-center"
+                                        justify-content-center flex-shrink-0"
                                  style="width: 65px; height: 65px;">
                                 <i class="bi bi-person-fill fs-2"></i>
                             </div>
@@ -193,7 +193,7 @@
                                 </small>
                             </div>
 
-                            <div class="d-flex justify-content-end">
+                            <div class="d-grid d-sm-flex justify-content-sm-end">
                                 <button type="submit"
                                         class="btn btn-primary px-4">
                                     <i class="bi bi-save me-2"></i>
@@ -217,7 +217,7 @@
                         </h5>
                     </div>
 
-                    <div class="card-body p-4">
+                    <div class="card-body p-3 p-sm-4">
 
                         <div class="alert alert-info small">
                             <i class="bi bi-info-circle-fill me-2"></i>

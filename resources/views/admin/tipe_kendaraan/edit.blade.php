@@ -28,7 +28,7 @@
     <div class="row">
       <div class="col-md-8 mx-auto">
         <div class="card card-primary card-outline mb-4 shadow-sm">
-          <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h3 class="card-title fw-bold m-0">Form Edit Sarana Kereta Api</h3>
             <a href="{{ route('admin.tipe_kendaraan.spareparts', $tipeKendaraan->id) }}" class="btn btn-outline-info btn-sm rounded-pill">
               <i class="bi bi-diagram-3 me-1"></i> Kelola Sparepart
@@ -127,7 +127,7 @@
               </div>
             </div>
 
-            <div class="card-footer d-flex justify-content-between">
+            <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
               <a href="{{ route('admin.tipe_kendaraan.index') }}" class="btn btn-secondary">
                 <i class="bi bi-arrow-left me-1"></i> Kembali
               </a>

@@ -69,15 +69,32 @@
     font-weight: 600;
     color: #495057;
   }
-  .order-card-header {
-    position: relative;
-    padding-right: 180px;
-  }
-  .order-status-badge {
-    position: absolute;
-    top: 12px;
-    right: 16px;
-    z-index: 2;
+  @media (max-width: 575.98px) {
+    .order-timeline {
+      flex-direction: column;
+      gap: 0.85rem;
+      margin: 0.5rem 0 1rem 0;
+      padding-left: 0.25rem !important;
+      padding-right: 0 !important;
+    }
+    .order-timeline::before {
+      top: 16px;
+      bottom: 16px;
+      left: 19px;
+      right: auto;
+      width: 3px;
+      height: auto;
+    }
+    .timeline-step {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-align: left;
+    }
+    .timeline-icon {
+      margin: 0;
+      flex-shrink: 0;
+    }
   }
 </style>
 @endpush
@@ -153,21 +170,21 @@
             @endphp
 
             <div class="card shadow-sm order-card mb-4">
-              <div class="card-header bg-white py-3 order-card-header">
-                <div>
-                  <span class="font-monospace fw-bold text-dark fs-6 me-2">
+              <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="font-monospace fw-bold text-dark fs-6">
                     <i class="bi bi-hash text-primary"></i>{{ $order['order_code'] }}
                   </span>
                   <small class="text-muted"><i class="bi bi-calendar3 me-1"></i>{{ $order['created_at_formatted'] ?? $order['created_at'] }}</small>
                 </div>
-                <div class="order-status-badge">
+                <div>
                   <span class="badge border px-3 py-2 fw-semibold {{ $badgeClass }}">
                     <i class="bi {{ $statusIcon }} me-1"></i>{{ $status }}
                   </span>
                 </div>
               </div>
 
-              <div class="card-body p-4">
+              <div class="card-body p-3 p-md-4">
                 <!-- Timeline Status Progress -->
                 @if($status !== 'Dibatalkan')
                   <div class="order-timeline px-2 mb-4">

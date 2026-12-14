@@ -118,7 +118,7 @@
               </div>
             </div>
 
-            <div class="card-footer d-flex justify-content-between">
+            <div class="card-footer d-flex flex-wrap justify-content-between gap-2">
               <a href="{{ route('admin.tipe_kendaraan.index') }}" class="btn btn-secondary">
                 <i class="bi bi-arrow-left me-1"></i> Kembali
               </a>
