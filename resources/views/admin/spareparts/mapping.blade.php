@@ -143,6 +143,8 @@
                   <label for="fUnit" class="form-label small fw-bold">Unit <span class="text-danger">*</span></label>
                   <select id="fUnit" class="form-select form-select-sm" required>
                     <option value="">-- Pilih --</option>
+                    <option value="pcs/bogie">Pcs/Bogie</option>
+                    <option value="set/bogie">Set/Bogie</option>
                     <option value="pcs">Pcs</option>
                     <option value="set">Set</option>
                   </select>
@@ -205,6 +207,7 @@
   ])->values();
 @endphp
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   const $ = id => document.getElementById(id);
@@ -436,11 +439,24 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function hapusMapping(id) {
-    if (!confirm('Hapus mapping part ini beserta semua panahnya?')) return;
-    call(`${URLS.parts}/${id}`, 'DELETE').then(res => {
-      if (res.success) { mappings = mappings.filter(m => m.id !== id); render(); }
-      showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menghapus mapping.');
-    }).catch(() => showAlert('danger', 'Terjadi kesalahan sistem saat menghapus mapping.'));
+    Swal.fire({
+      icon: 'warning',
+      title: 'Hapus mapping part?',
+      text: 'Mapping part ini beserta semua panah dan kotak nomornya akan dihapus.',
+      showCancelButton: true,
+      confirmButtonText: 'Ya, hapus',
+      cancelButtonText: 'Batal',
+      confirmButtonColor: '#dc3545',
+      cancelButtonColor: '#6c757d',
+      reverseButtons: true,
+    }).then(result => {
+      if (!result.isConfirmed) return;
+
+      call(`${URLS.parts}/${id}`, 'DELETE').then(res => {
+        if (res.success) { mappings = mappings.filter(m => m.id !== id); render(); }
+        showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menghapus mapping.');
+      }).catch(() => showAlert('danger', 'Terjadi kesalahan sistem saat menghapus mapping.'));
+    });
   }
 
   function hapusPenanda(mappingId, penandaId) {

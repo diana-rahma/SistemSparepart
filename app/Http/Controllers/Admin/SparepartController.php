@@ -91,7 +91,7 @@ public function store(Request $request)
             'part_id'         => 'required|exists:parts,id',
             'nomor_referensi' => 'required|string|max:50',
             'jumlah'          => 'required|integer|min:1',
-            'unit'            => 'required|in:pcs,set',
+            'unit'            => 'required|in:pcs/bogie,set/bogie,set,pcs',
             'tip_x'  => 'required|numeric|between:0,100',
             'tip_y'  => 'required|numeric|between:0,100',
             'tail_x' => 'required|numeric|between:0,100',
