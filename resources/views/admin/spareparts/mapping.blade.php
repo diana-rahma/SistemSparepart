@@ -449,6 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
       confirmButtonColor: '#dc3545',
       cancelButtonColor: '#6c757d',
       reverseButtons: true,
+      heightAuto: false,
     }).then(result => {
       if (!result.isConfirmed) return;
 
