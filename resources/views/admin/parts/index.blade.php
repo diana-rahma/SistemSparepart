@@ -78,7 +78,7 @@
             <thead class="table-light">
               <tr>
                 <th style="width: 60px" class="text-center">#</th>
-                <th style="width: 140px">Kode Part</th>
+                <th style="width: 140px">Part Number</th>
                 <th>Nama Part</th>
                 <!-- <th>Deskripsi</th> -->
                 <th style="width: 140px" class="text-center">Aksi</th>

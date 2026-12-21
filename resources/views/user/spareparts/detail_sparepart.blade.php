@@ -267,7 +267,7 @@
                       <input type="checkbox" class="form-check-input" id="selectAllParts" title="Pilih Semua">
                     </th>
                     <th style="width: 50px;" class="text-center">Ref</th>
-                    <th style="width: 130px;">Kode Part</th>
+                    <th style="width: 130px;">Part Number</th>
                     <th>Nama Part</th>
                     <th style="width: 55px;" class="text-center">Jumlah</th>
                     <th style="width: 55px;" class="text-center">Unit</th>
@@ -282,7 +282,6 @@
                       $partKode = $firstItem->part ? ($firstItem->part->kode_parts ?? $firstItem->part->kode_part) : '-';
                       $partNama = $firstItem->part ? ($firstItem->part->nama_parts ?? $firstItem->part->nama_part) : '-';
                       $stokTersedia = $firstItem->part && $firstItem->part->stok ? (int) $firstItem->part->stok->jumlah : 0;
-                      $hargaSatuan = $firstItem->part && $firstItem->part->stok ? (float) $firstItem->part->stok->harga_satuan : 0;
                     @endphp
                     <tr data-ref="{{ trim($ref) }}" style="cursor: pointer;">
                       <td class="text-center" onclick="event.stopPropagation()">
@@ -290,7 +289,6 @@
                                data-ref="{{ trim($ref) }}" 
                                data-kode="{{ $partKode }}" 
                                data-nama="{{ $partNama }}" 
-                               data-harga="{{ $hargaSatuan }}" 
                                data-jml="{{ $totalJumlah }}" 
                                data-stok="{{ $stokTersedia }}">
                       </td>
@@ -348,7 +346,7 @@
                 <thead class="table-light">
                   <tr class="small text-uppercase">
                     <th style="width: 45px;" class="text-center">Ref</th>
-                    <th style="width: 120px;">Kode Part</th>
+                    <th style="width: 120px;">Part Number</th>
                     <th>Nama Part</th>
                     <!-- <th style="width: 120px;" class="text-end">Harga Satuan</th> -->
                     <th style="width: 85px;" class="text-center">Dibutuhkan</th>
@@ -363,17 +361,6 @@
             </div>
           </div>
 
-          <div class="card-footer bg-white border-top py-3 d-flex justify-content-between align-items-center flex-wrap gap-2"
-              style="border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
-              <span class="text-muted small fw-semibold" id="cartResultItemCountText">
-                  Komponen siap dimasukkan ke keranjang
-              </span>
-              <button type="button"
-                      class="btn btn-success rounded-pill px-4 shadow-sm fw-bold"
-                      id="btnAddToCart">
-                  <i class="bi bi-cart-plus-fill me-2"></i>Tambah ke Keranjang
-              </button>
-          </div>
         </div>
 
       </div>
@@ -608,7 +595,6 @@
     const stockResultCard = document.getElementById('stockResultCard');
     const stockResultTbody = document.getElementById('stockResultTbody');
     const stockStatusOverallBadge = document.getElementById('stockStatusOverallBadge');
-    const cartResultItemCountText = document.getElementById('cartResultItemCountText');
 
     function updateSelectedCount() {
       const checkedBoxes = document.querySelectorAll('.part-checkbox:checked');
@@ -652,13 +638,8 @@
           const ref = cb.dataset.ref;
           const kode = cb.dataset.kode;
           const nama = cb.dataset.nama;
-          const harga = parseFloat(cb.dataset.harga) || 0;
           const jmlDibutuhkan = parseInt(cb.dataset.jml) || 0;
           const stokTersedia = parseInt(cb.dataset.stok) || 0;
-
-          const hargaFormatted = harga > 0 
-            ? 'Rp ' + Math.round(harga).toLocaleString('id-ID')
-            : '-';
 
           let statusBadge = '';
           if (stokTersedia >= jmlDibutuhkan) {
@@ -693,130 +674,9 @@
           }
         }
 
-        if (cartResultItemCountText) {
-          cartResultItemCountText.textContent = `${checkedBoxes.length} komponen siap ditambahkan ke keranjang`;
-        }
-
         stockResultCard.classList.remove('d-none');
         stockResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
-    }
-    
-    // --- FITUR TAMBAH KE KERANJANG ---
-    const btnAddToCart = document.getElementById('btnAddToCart');
-    const addToCartUrl = "{{ route('cart.add') }}";
-    const sparepartId = {{ $sparepart->id }};
-    const vehicleId = {{ isset($tipeKendaraan) ? $tipeKendaraan->id : 'null' }};
-
-    if (btnAddToCart) {
-        btnAddToCart.addEventListener('click', async function () {
-            const checkedBoxes = document.querySelectorAll('.part-checkbox:checked');
-
-            if (checkedBoxes.length === 0) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'Belum Ada Komponen',
-                    text: 'Silakan pilih minimal satu komponen part terlebih dahulu.',
-                    confirmButtonText: 'Mengerti',
-                    confirmButtonColor: '#0d6efd'
-                });
-                return;
-            }
-
-            const items = [];
-
-            checkedBoxes.forEach(cb => {
-                items.push({
-                    ref: cb.dataset.ref,
-                    kode: cb.dataset.kode,
-                    nama: cb.dataset.nama,
-                    harga: parseFloat(cb.dataset.harga) || 0,
-                    jml: parseInt(cb.dataset.jml) || 1,
-                    stok: parseInt(cb.dataset.stok) || 0
-                });
-            });
-
-            btnAddToCart.disabled = true;
-            btnAddToCart.innerHTML = `
-                <span class="spinner-border spinner-border-sm me-2"
-                      role="status" aria-hidden="true"></span>
-                Menambahkan...
-            `;
-
-            try {
-                const response = await fetch(addToCartUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        sparepart_id: sparepartId,
-                        vehicle_id: vehicleId,
-                        items: items
-                    })
-                });
-
-                const data = await response.json();
-
-                if (!response.ok || !data.success) {
-                    throw new Error(
-                        data.message || 'Gagal menambahkan komponen ke keranjang.'
-                    );
-                }
-
-                // Perbarui jumlah item pada ikon keranjang di navbar
-                const navCartBadge = document.getElementById('navCartBadge');
-
-                if (navCartBadge) {
-                    navCartBadge.textContent =
-                        data.cart_count ?? data.total_items ?? 0;
-
-                    navCartBadge.classList.remove('d-none');
-                }
-
-                // Popup berhasil dengan pilihan tindakan
-                const result = await Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil Ditambahkan!',
-                    text: data.message ||
-                        `${items.length} komponen berhasil ditambahkan ke keranjang.`,
-                    showCancelButton: true,
-                    confirmButtonText: '<i class="bi bi-cart3 me-1"></i> Lihat Keranjang',
-                    cancelButtonText: 'Tetap di Halaman',
-                    confirmButtonColor: '#198754',
-                    cancelButtonColor: '#6c757d',
-                    reverseButtons: true,
-                    allowOutsideClick: false
-                });
-
-                // Arahkan pengguna jika memilih Lihat Keranjang
-                if (result.isConfirmed) {
-                    window.location.href =
-                        data.cart_url || "{{ route('cart.index') }}";
-                }
-
-            } catch (error) {
-                console.error('Error menambahkan ke keranjang:', error);
-
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Gagal Menambahkan',
-                    text: error.message ||
-                        'Terjadi kesalahan sistem saat menambahkan ke keranjang.',
-                    confirmButtonText: 'Tutup',
-                    confirmButtonColor: '#dc3545'
-                });
-
-            } finally {
-                btnAddToCart.disabled = false;
-                btnAddToCart.innerHTML = `
-                    <i class="bi bi-cart-plus-fill me-2"></i>
-                    Tambah ke Keranjang
-                `;
-            }
-        });
     }
 
   });

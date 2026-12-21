@@ -14,20 +14,6 @@
 
           <!--begin::End Navbar Links-->
           <ul class="navbar-nav ms-auto">
-            <!--begin::Cart Link-->
-            <!-- @php
-              $cartSession = session('cart', []);
-              $cartItemCount = is_array($cartSession) ? count($cartSession) : 0;
-            @endphp
-            <li class="nav-item">
-              <a href="{{ route('cart.index') }}" class="nav-link position-relative me-2" title="Keranjang Sparepart">
-                <i class="bi bi-cart3 fs-5"></i>
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {{ $cartItemCount > 0 ? '' : 'd-none' }}" id="navCartBadge">
-                  {{ $cartItemCount }}
-                </span>
-              </a>
-            </li> -->
-            <!--end::Cart Link-->
             <!--begin::Notifications Dropdown Menu-->
             <!-- <li class="nav-item dropdown">
               <a class="nav-link" data-bs-toggle="dropdown" href="#">

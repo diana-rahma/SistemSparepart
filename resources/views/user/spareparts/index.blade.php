@@ -233,22 +233,6 @@
               <h6 class="card-title fw-bold text-dark mb-2 line-clamp-2" style="min-height: 40px;">
                 {{ $item->nama }}
               </h6>
-
-              <div class="d-flex flex-wrap gap-1 mb-3">
-                @if($item->model)
-                  <span class="badge bg-light text-dark border fs-8">{{ $item->model->nama }}</span>
-                @endif
-                @if($item->kategori)
-                  <span class="badge bg-info-subtle text-info border fs-8">{{ $item->kategori->nama }}</span>
-                @endif
-                @if($item->nomor_unit)
-                  <span class="badge bg-secondary-subtle text-secondary border fs-8">{{ $item->nomor_unit }}</span>
-                @endif
-                @if($item->tahun_produksi)
-                  <span class="badge bg-light text-dark border fs-8">{{ $item->tahun_produksi }}</span>
-                @endif
-              </div>
-
               <div class="mt-auto">
                 <div class="d-grid gap-2">
                   <a href="{{ route('spareparts.show', $item->id) }}" class="btn btn-primary btn-sm rounded-pill fw-semibold">

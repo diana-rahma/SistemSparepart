@@ -54,13 +54,4 @@ class Sparepart extends Model
             ->withTimestamps();
     }
 
-    public function carts()
-    {
-        return $this->hasMany(Cart::class, 'sparepart_id');
-    }
-
-    public function orderItems()
-    {
-        return $this->hasMany(OrderItem::class, 'sparepart_id');
-    }
 }

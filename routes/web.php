@@ -6,14 +6,11 @@ use App\Http\Controllers\User\SparepartController as UserSparepartController;
 use App\Http\Controllers\Admin\KategoriController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ModelController;
-use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\PartsController;
 use App\Http\Controllers\Admin\SparepartController;
 use App\Http\Controllers\Admin\StokController;
 use App\Http\Controllers\Admin\TahunController;
 use App\Http\Controllers\Admin\TipeKendaraanController;
-use App\Http\Controllers\User\CartController;
-use App\Http\Controllers\User\OrderController;
 use App\Http\Controllers\ProfileController;
 
 // Halaman Landing Page
@@ -32,7 +29,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::resource('kategori', KategoriController::class);
     Route::resource('model', ModelController::class);
     Route::resource('stok', StokController::class);
-    Route::resource('orders', AdminOrderController::class)->only(['index', 'show', 'edit', 'update']);
 
     // Tipe Kendaraan / Sarana & Relasi Sparepart
     Route::get('tipe_kendaraan/{id}/spareparts', [TipeKendaraanController::class, 'spareparts'])->name('tipe_kendaraan.spareparts');
@@ -56,7 +52,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
         ->parameters(['user' => 'users']);
 });
 
-// Rute Pembeli / Pengguna (Hanya bisa diakses setelah login: Katalog, Keranjang, Pesanan, Profil)
+// Rute Pembeli / Pengguna (Hanya bisa diakses setelah login: Katalog, Profil)
 Route::middleware('auth')->group(function () {
     Route::prefix('user')->name('user.')->group(function () {
         Route::get('/', function () {
@@ -69,18 +65,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/spareparts/{id}', [UserSparepartController::class, 'show'])->name('spareparts.show');
     Route::get('/spareparts/{vehicleId}/sparepart/{sparepartId}', [UserSparepartController::class, 'detail'])->name('spareparts.detail');
     Route::get('/spareparts/{vehicleId}/part/{partId}', [UserSparepartController::class, 'detail']);
-
-    // Fitur Keranjang
-    Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
-    Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add');
-    Route::patch('/cart/update', [CartController::class, 'update'])->name('cart.update');
-    Route::delete('/cart/remove/{key}', [CartController::class, 'remove'])->name('cart.remove');
-    Route::post('/cart/clear', [CartController::class, 'clear'])->name('cart.clear');
-
-    // Fitur Pesanan
-    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
-    Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
-    Route::patch('/orders/{orderId}/status', [AdminOrderController::class, 'update'])->middleware('admin')->name('orders.update_status');
 
     // Fitur Profil
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
