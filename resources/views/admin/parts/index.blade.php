@@ -37,7 +37,7 @@
 
     @if($errors->any())
       <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>Terdapat kesalahan pada pengisian form!
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ $errors->first() }}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
       </div>
     @endif
@@ -64,6 +64,11 @@
             </div>
           </form>
 
+          <button type="button" class="btn btn-outline-success btn-sm d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#importPartsModal">
+            <i class="bi bi-file-earmark-spreadsheet"></i>
+            <span>Import Excel</span>
+          </button>
+
           <a href="{{ route('admin.parts.create') }}" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
             <i class="bi bi-plus-lg"></i>
             <span>Tambah Parts</span>
@@ -71,6 +76,31 @@
         </div>
       </div>
       <!-- /.card-header -->
+
+      <div class="modal fade" id="importPartsModal" tabindex="-1" aria-labelledby="importPartsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content">
+            <form action="{{ route('admin.parts.import') }}" method="POST" enctype="multipart/form-data">
+              @csrf
+              <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="importPartsModalLabel">Import Data Parts</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+              </div>
+              <div class="modal-body">
+                <p class="text-muted small">Pilih file Excel (.xlsx atau .xls). Baris pertama wajib berisi header <strong>Part Number</strong> dan <strong>Nama Part</strong>. Part Number duplikat akan dilewati.</p>
+                <label for="partsExcelFile" class="form-label">File Excel</label>
+                <input type="file" name="file" id="partsExcelFile" class="form-control" accept=".xlsx,.xls" required>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-success">
+                  <i class="bi bi-upload me-1"></i>Import
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
 
       <div class="card-body p-0">
         <div class="table-responsive">

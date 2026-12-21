@@ -37,6 +37,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     Route::resource('tipe_kendaraan', TipeKendaraanController::class);
 
     // Parts Master
+    Route::post('parts/import', [PartsController::class, 'import'])->name('parts.import');
     Route::resource('parts', PartsController::class);
 
     // Sparepart Diagram & Mapping
