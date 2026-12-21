@@ -30,7 +30,7 @@
     <!--begin::Row-->
     <div class="row">
       <!--begin::Col-->
-      <div class="col-lg-3 col-sm-6 col-12">
+      <div class="col-lg-4 col-sm-6 col-12">
         <!--begin::Small Box Widget 1-->
         <div class="small-box text-bg-primary">
           <div class="inner">
@@ -48,25 +48,7 @@
       </div>
       <!--end::Col-->
 
-      <div class="col-lg-3 col-sm-6 col-12">
-        <!--begin::Small Box Widget 2-->
-        <div class="small-box text-bg-success">
-          <div class="inner">
-            <h3>{{ number_format($todayOrders, 0, ',', '.') }}</h3>
-            <p>Permintaan Hari Ini</p>
-          </div>
-          <svg class="small-box-icon" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M18.375 2.25c-1.035 0-1.875.84-1.875 1.875v15.75c0 1.035.84 1.875 1.875 1.875h.75c1.035 0 1.875-.84 1.875-1.875V4.125c0-1.036-.84-1.875-1.875-1.875h-.75zM9.75 8.625c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v11.25c0 1.035-.84 1.875-1.875 1.875h-.75a1.875 1.875 0 01-1.875-1.875V8.625zM3 13.125c0-1.036.84-1.875 1.875-1.875h.75c1.036 0 1.875.84 1.875 1.875v6.75c0 1.035-.84 1.875-1.875 1.875h-.75A1.875 1.875 0 013 19.875v-6.75z"></path>
-          </svg>
-          <a href="{{ route('admin.orders.index') }}" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
-            Lihat Detail <i class="bi bi-link-45deg"></i>
-          </a>
-        </div>
-        <!--end::Small Box Widget 2-->
-      </div>
-      <!--end::Col-->
-
-      <div class="col-lg-3 col-sm-6 col-12">
+      <div class="col-lg-4 col-sm-6 col-12">
         <!--begin::Small Box Widget 3-->
         <div class="small-box text-bg-warning">
           <div class="inner">
@@ -84,7 +66,7 @@
       </div>
       <!--end::Col-->
 
-      <div class="col-lg-3 col-sm-6 col-12">
+      <div class="col-lg-4 col-sm-6 col-12">
         <!--begin::Small Box Widget 4-->
         <div class="small-box text-bg-danger">
           <div class="inner">
@@ -105,50 +87,6 @@
     </div>
     <!--end::Row-->
 
-    <!--begin::Row-->
-    <div class="row">
-      <div class="col-lg-12">
-        <div class="card mb-4">
-          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h3 class="card-title m-0">Permintaan Sparepart Terbaru</h3>
-            <a href="{{ route('admin.orders.index') }}" class="btn btn-sm btn-outline-primary">Lihat Semua</a>
-          </div>
-          <div class="card-body p-0">
-            <div class="table-responsive">
-              <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                  <tr>
-                    <th>Kode Pesanan</th>
-                    <th>Pemesan</th>
-                    <th>Tanggal</th>
-                    <th>Status</th>
-                    <th class="text-center">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @forelse($recentOrders as $order)
-                    <tr>
-                      <td class="fw-bold text-primary font-monospace">{{ $order->order_code }}</td>
-                      <td>{{ $order->user?->name ?? 'Pelanggan' }}</td>
-                      <td>{{ $order->created_at?->format('d/m/Y H:i') ?? '-' }}</td>
-                      <td><span class="badge bg-secondary">{{ $order->status }}</span></td>
-                      <td class="text-center">
-                        <a href="{{ route('admin.orders.edit', $order->id) }}" class="btn btn-sm btn-outline-warning">Detail</a>
-                      </td>
-                    </tr>
-                  @empty
-                    <tr>
-                      <td colspan="5" class="text-center py-4 text-muted">Belum ada permintaan sparepart.</td>
-                    </tr>
-                  @endforelse
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-    <!--end::Row-->
   </div>
   <!--end::Container-->
 </div>

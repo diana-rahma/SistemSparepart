@@ -34,23 +34,13 @@
 <main>
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow">Sistem Katalog sparepart kereta api</p>
+      <p class="eyebrow">E-Katalog sparepart kereta api</p>
       <h1>Temukan informasi sparepart kereta api dalam satu katalog</h1>
-      <!-- <p class="lead">Cari langsung dengan nomor part, atau telusuri dari kategori sampai ke gambar diagram lengkap dengan nomor referensinya.</p> -->
-
-      <!-- <div style="display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap;">
-        @auth
-          <a class="btn btn-red" href="{{ route('spareparts.index') }}">Buka Katalog Sparepart</a>
-        @else
-          <a class="btn btn-red" href="{{ route('login') }}">Login</a>
-          <a class="btn btn-dark" href="{{ route('register') }}">Register</a>
-        @endauth
-      </div> -->
     </div>
   </section>
 
 <footer>
-  <span>© 2026 . Katalog sparepart kereta api.</span>
+  <span>© 2026 . E-Katalog sparepart kereta api.</span>
   <!-- <span>Kategori · Cara mencari · Kontak</span> -->
 </footer>
 

@@ -26,28 +26,6 @@
             </li>
             <!--end::Katalog Sparepart Link-->
             
-            <!--begin::Cart Link-->
-            <li class="nav-item">
-              <a href="{{ route('cart.index') }}" class="nav-link position-relative px-2 me-1 me-md-2 d-flex align-items-center gap-1" title="Keranjang Sparepart">
-                <i class="bi bi-cart3 fs-5"></i>
-                <span class="d-none d-md-inline">Keranjang</span>
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger {{ $cartItemCount > 0 ? '' : 'd-none' }}" id="navCartBadge">
-                  {{ $cartItemCount }}
-                </span>
-              </a>
-            </li>
-            <!--end::Cart Link-->
-
-            <!--begin::Orders Link-->
-            <li class="nav-item">
-              <a href="{{ route('orders.index') }}" class="nav-link px-2 d-flex align-items-center gap-1 {{ request()->routeIs('orders.*') ? 'active' : '' }}" title="Status Pesanan">
-                <i class="bi bi-bag-check fs-5"></i>
-                <span class="d-none d-md-inline">Pesanan</span>
-              </a>
-            </li>
-            <!--end::Orders Link-->
-            
-
             @auth
               @if(auth()->user()->isAdmin())
                 <!--begin::Admin Shortcut Link-->

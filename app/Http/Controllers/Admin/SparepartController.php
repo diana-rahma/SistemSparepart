@@ -18,7 +18,7 @@ class SparepartController extends Controller
     {
         $search = $request->input('search');
 
-        $spareparts = Sparepart::withCount(['sparepartParts', 'tipeKendaraans', 'carts', 'orderItems'])
+        $spareparts = Sparepart::withCount(['sparepartParts', 'tipeKendaraans'])
             ->when($search, function ($query, $search) {
                 return $query->where('nama_sparepart', 'like', "%{$search}%");
             })

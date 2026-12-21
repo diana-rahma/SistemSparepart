@@ -74,29 +74,11 @@
                 </a>
               </li>
               <li class="nav-item">
-                <a href="{{ route('admin.orders.index') }}" class="nav-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
-                  <i class="nav-icon bi bi-receipt"></i>
-                  <p>Pesanan Masuk</p>
-                </a>
-              </li>
-              <li class="nav-item">
                 <a href="{{ route('admin.pengguna.index') }}" class="nav-link {{ request()->routeIs('admin.pengguna.*') ? 'active' : '' }}">
                   <i class="nav-icon bi bi-person"></i>
                   <p>Data Pengguna</p>
                 </a>
               </li>
-              <!-- <li class="nav-item">
-                <a href="{{ route('spareparts.index') }}" class="nav-link {{ request()->routeIs('spareparts.*') ? 'active' : '' }}">
-                  <i class="nav-icon bi bi-box-seam-fill"></i>
-                  <p>Catalog Sparepart</p>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a href="{{ route('cart.index') }}" class="nav-link {{ request()->routeIs('cart.*') ? 'active' : '' }}">
-                  <i class="nav-icon bi bi-cart-check-fill"></i>
-                  <p>Keranjang Sparepart</p>
-                </a>
-              </li> -->
             </ul>
             <!--end::Sidebar Menu-->
           </nav>

@@ -1,7 +1,7 @@
 <x-guest-layout>
     <div class="mb-4 text-center">
         <h2 class="text-xl font-bold text-gray-800 dark:text-gray-200">Daftar Akun Pembeli</h2>
-        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Buat akun untuk mengakses katalog sparepart, keranjang, dan pemesanan.</p>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">Buat akun untuk mengakses katalog sparepart.</p>
     </div>
 
     <form method="POST" action="{{ route('register') }}">
