@@ -167,7 +167,7 @@
                 <thead class="table-light sticky-top">
                   <tr class="small">
                     <th style="width:45px" class="text-center">Ref</th>
-                    <th style="width:140px">Kode Part</th>
+                    <th style="width:140px">Part Number</th>
                     <th>Nama Part</th>
                     <th style="width:60px" class="text-center">Jumlah</th>
                     <th style="width:60px" class="text-center">Unit</th>

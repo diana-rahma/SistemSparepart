@@ -79,7 +79,7 @@
               <tr>
                 <th style="width: 60px" class="text-center">#</th>
                 <th>Nama Part</th>
-                <th>Kode Part</th>
+                <th>Part Number</th>
                 <th>Stok</th>
                 <!-- <th>Harga Satuan</th> -->
                 <th style="width: 140px" class="text-center">Aksi</th>

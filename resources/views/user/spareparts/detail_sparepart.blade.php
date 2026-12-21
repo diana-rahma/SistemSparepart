@@ -267,7 +267,7 @@
                       <input type="checkbox" class="form-check-input" id="selectAllParts" title="Pilih Semua">
                     </th>
                     <th style="width: 50px;" class="text-center">Ref</th>
-                    <th style="width: 130px;">Kode Part</th>
+                    <th style="width: 130px;">Part Number</th>
                     <th>Nama Part</th>
                     <th style="width: 55px;" class="text-center">Jumlah</th>
                     <th style="width: 55px;" class="text-center">Unit</th>
@@ -346,7 +346,7 @@
                 <thead class="table-light">
                   <tr class="small text-uppercase">
                     <th style="width: 45px;" class="text-center">Ref</th>
-                    <th style="width: 120px;">Kode Part</th>
+                    <th style="width: 120px;">Part Number</th>
                     <th>Nama Part</th>
                     <!-- <th style="width: 120px;" class="text-end">Harga Satuan</th> -->
                     <th style="width: 85px;" class="text-center">Dibutuhkan</th>
