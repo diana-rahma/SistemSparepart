@@ -60,11 +60,18 @@
 
     <div class="card card-outline card-primary mb-4 shadow-sm">
       <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h5 class="card-title fw-bold m-0"><i class="bi bi-info-circle me-1"></i> Sparepart: {{ $sparepart->nama_sparepart }}</h5>
-        <div class="d-flex flex-wrap gap-2">
-          <a href="{{ route('admin.spareparts.edit', $sparepart->id) }}" class="btn btn-outline-warning btn-sm"><i class="bi bi-pencil-square me-1"></i> Edit Detail</a>
-          <a href="{{ route('admin.spareparts.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar</a>
-        </div>
+        @if($sparepart->part_id)
+          <h5 class="card-title fw-bold m-0"><i class="bi bi-info-circle me-1"></i> Rincian: {{ $sparepart->indukPart?->nama_parts ?? $sparepart->nama_sparepart }} ({{ $sparepart->indukPart?->jenis ?? '-' }})</h5>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.parts.rincian.edit', $sparepart->part_id) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Kembali</a>
+          </div>
+        @else
+          <h5 class="card-title fw-bold m-0"><i class="bi bi-info-circle me-1"></i> Sparepart: {{ $sparepart->nama_sparepart }}</h5>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('admin.spareparts.edit', $sparepart->id) }}" class="btn btn-outline-warning btn-sm"><i class="bi bi-pencil-square me-1"></i> Edit Detail</a>
+            <a href="{{ route('admin.spareparts.index') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar</a>
+          </div>
+        @endif
       </div>
     </div>
 
@@ -145,6 +152,8 @@
                     <option value="">-- Pilih --</option>
                     <option value="pcs/bogie">Pcs/Bogie</option>
                     <option value="set/bogie">Set/Bogie</option>
+                    <option value="pcs/cart">Pcs/Cart</option>
+                    <option value="set/cart">Set/Cart</option>
                     <option value="pcs">Pcs</option>
                     <option value="set">Set</option>
                   </select>

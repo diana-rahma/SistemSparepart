@@ -14,7 +14,13 @@ class Sparepart extends Model
         'nama_sparepart',
         'deskripsi',
         'gambar',
+        'part_id',
     ];
+
+    public function scopeUtama($query)
+    {
+        return $query->whereNull('part_id');
+    }
 
     public function getGambarUrlAttribute(): ?string
     {
@@ -52,6 +58,11 @@ class Sparepart extends Model
     {
         return $this->belongsToMany(TipeKendaraan::class, 'tipekendaraan_sparepart', 'sparepart_id', 'tipekendaraan_id')
             ->withTimestamps();
+    }
+
+    public function indukPart()
+    {
+        return $this->belongsTo(Parts::class, 'part_id');
     }
 
 }

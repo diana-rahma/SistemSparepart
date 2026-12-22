@@ -49,6 +49,27 @@
               </div>
 
               <div class="mb-3">
+                <label for="jenis" class="form-label">Jenis <span class="text-danger">*</span></label>
+                <select
+                  name="jenis"
+                  id="jenis"
+                  class="form-select @error('jenis') is-invalid @enderror"
+                  required
+                >
+                  <option value="" @selected(old('jenis') === null || old('jenis') === '')>-- Pilih jenis --</option>
+                  <option value="part" @selected(old('jenis') === 'part')>Part</option>
+                  <option value="sub_part" @selected(old('jenis') === 'sub_part')>Sub part</option>
+                  <option value="komponen" @selected(old('jenis') === 'komponen')>Komponen</option>
+                </select>
+                <small class="form-text text-muted">
+                  Part: muncul di sparepart unit. Sub part: isi rincian part. Komponen: isi rincian sub part, tidak punya rincian.
+                </small>
+                @error('jenis')
+                  <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+              </div>
+
+              <div class="mb-3">
                 <label for="kode_parts" class="form-label">Kode Parts</label>
                 <input 
                   type="text" 

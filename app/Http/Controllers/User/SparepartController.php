@@ -92,11 +92,62 @@ class SparepartController extends Controller
     /**
      * Step 3: Display selected Sparepart interactive diagram and mapped parts table.
      */
-    public function detail($vehicleId, $sparepartId)
+    public function detail(Request $request, $vehicleId, $sparepartId)
     {
         $tipeKendaraan = TipeKendaraan::with(['model', 'kategori'])->find($vehicleId);
-        $sparepart = Sparepart::with(['sparepartParts.part.stok', 'sparepartParts.penanda'])->findOrFail($sparepartId);
+        $sparepart = Sparepart::with([
+            'indukPart',
+            'sparepartParts.part.stok',
+            'sparepartParts.part.rincian',
+            'sparepartParts.penanda',
+        ])->findOrFail($sparepartId);
 
-        return view('user.spareparts.detail_sparepart', compact('tipeKendaraan', 'sparepart'));
+        $trailIds = [];
+        $rawTrail = $request->query('trail', '');
+        if (is_string($rawTrail) && $rawTrail !== '') {
+            foreach (explode(',', $rawTrail) as $segment) {
+                $segment = trim($segment);
+                if (ctype_digit($segment) && (int) $segment > 0) {
+                    $id = (int) $segment;
+                    if ($id !== $sparepart->id && ! in_array($id, $trailIds, true)) {
+                        $trailIds[] = $id;
+                    }
+                }
+                if (count($trailIds) >= 10) {
+                    break;
+                }
+            }
+        }
+
+        $trailRecords = $trailIds !== []
+            ? Sparepart::with('indukPart')->whereIn('id', $trailIds)->get()->keyBy('id')
+            : collect();
+
+        $trailItems = collect($trailIds)
+            ->filter(fn ($id) => $trailRecords->has($id))
+            ->map(function ($id) use ($trailRecords) {
+                $item = $trailRecords->get($id);
+
+                return [
+                    'id' => $item->id,
+                    'label' => $item->part_id
+                        ? 'Rincian: '.($item->indukPart?->nama_parts ?? $item->nama_sparepart)
+                        : $item->nama_sparepart,
+                ];
+            })
+            ->values()
+            ->all();
+
+        $validTrailIds = array_column($trailItems, 'id');
+        $nextTrail = implode(',', array_slice(array_merge($validTrailIds, [$sparepart->id]), -10));
+
+        return view('user.spareparts.detail_sparepart', compact(
+            'tipeKendaraan',
+            'sparepart',
+            'vehicleId',
+            'trailItems',
+            'validTrailIds',
+            'nextTrail'
+        ));
     }
 }

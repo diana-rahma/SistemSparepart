@@ -38,6 +38,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
 
     // Parts Master
     Route::post('parts/import', [PartsController::class, 'import'])->name('parts.import');
+    Route::get('parts/{part}/rincian', [PartsController::class, 'editRincian'])->name('parts.rincian.edit');
+    Route::put('parts/{part}/rincian', [PartsController::class, 'updateRincian'])->name('parts.rincian.update');
     Route::resource('parts', PartsController::class);
 
     // Sparepart Diagram & Mapping

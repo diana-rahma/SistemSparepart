@@ -50,6 +50,32 @@
                 @enderror
               </div>
 
+              @php
+                $rawJenis = $parts->getRawOriginal('jenis');
+                $selectedJenis = old('jenis', $rawJenis);
+              @endphp
+              <div class="mb-3">
+                <label for="jenis" class="form-label">Jenis</label>
+                <select
+                  name="jenis"
+                  id="jenis"
+                  class="form-select @error('jenis') is-invalid @enderror"
+                >
+                  @if($rawJenis === null)
+                    <option value="" @selected($selectedJenis === null || $selectedJenis === '')>-- Belum ditentukan --</option>
+                  @endif
+                  <option value="part" @selected($selectedJenis === 'part')>Part</option>
+                  <option value="sub_part" @selected($selectedJenis === 'sub_part')>Sub part</option>
+                  <option value="komponen" @selected($selectedJenis === 'komponen')>Komponen</option>
+                </select>
+                <small class="form-text text-muted">
+                  Part: muncul di sparepart unit. Sub part: isi rincian part. Komponen: isi rincian sub part, tidak punya rincian.
+                </small>
+                @error('jenis')
+                  <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+              </div>
+
               <div class="mb-3">
                 <label for="kode_parts" class="form-label">Kode Parts <span class="text-danger">*</span></label>
                 <input 

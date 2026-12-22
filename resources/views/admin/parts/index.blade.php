@@ -47,17 +47,29 @@
       <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 py-3">
         <div class="d-flex align-items-center gap-2">
           <h3 class="card-title fw-bold m-0">Daftar Parts</h3>
+          @if($belumDitentukanCount > 0)
+            <a href="{{ route('admin.parts.index', ['jenis' => 'belum']) }}" class="badge bg-secondary-subtle text-secondary border text-decoration-none">
+              {{ $belumDitentukanCount }} belum ditentukan
+            </a>
+          @endif
         </div>
         
         <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
           <form action="{{ route('admin.parts.index') }}" method="GET" class="d-flex flex-wrap gap-2">
+            <select name="jenis" class="form-select form-select-sm" style="width: 210px;" onchange="this.form.submit()" aria-label="Filter Jenis">
+              <option value="">Semua Jenis</option>
+              <option value="belum" @selected($jenis === 'belum')>Belum ditentukan ({{ $belumDitentukanCount }})</option>
+              <option value="part" @selected($jenis === 'part')>Part</option>
+              <option value="sub_part" @selected($jenis === 'sub_part')>Sub part</option>
+              <option value="komponen" @selected($jenis === 'komponen')>Komponen</option>
+            </select>
             <div class="input-group input-group-sm" style="width: 220px;">
               <input type="text" name="search" class="form-control" placeholder="Cari parts..." value="{{ request('search') }}">
               <button class="btn btn-outline-secondary" type="submit">
                 <i class="bi bi-search"></i>
               </button>
-              @if(request('search'))
-                <a href="{{ route('admin.parts.index') }}" class="btn btn-outline-danger" title="Reset Reset Filter">
+              @if(request('search') || request('jenis'))
+                <a href="{{ route('admin.parts.index') }}" class="btn btn-outline-danger" title="Reset Filter">
                   <i class="bi bi-x-circle"></i>
                 </a>
               @endif
@@ -87,7 +99,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
               </div>
               <div class="modal-body">
-                <p class="text-muted small">Pilih file Excel (.xlsx atau .xls). Baris pertama wajib berisi header <strong>Part Number</strong> dan <strong>Nama Part</strong>. Part Number duplikat akan dilewati.</p>
+                <p class="text-muted small">Pilih file Excel (.xlsx atau .xls). Baris pertama wajib berisi header <strong>Part Number</strong> dan <strong>Nama Part</strong>. Kolom <strong>Jenis</strong> bersifat opsional (<code>part</code>, <code>sub_part</code>, atau <code>komponen</code>; jika kosong atau tidak ada, disimpan sebagai <em>belum ditentukan</em> dan tetap diperlakukan sebagai <code>part</code> pada mapping). Part Number duplikat akan dilewati.</p>
                 <label for="partsExcelFile" class="form-label">File Excel</label>
                 <input type="file" name="file" id="partsExcelFile" class="form-control" accept=".xlsx,.xls" required>
               </div>
@@ -110,8 +122,9 @@
                 <th style="width: 60px" class="text-center">#</th>
                 <th style="width: 140px">Part Number</th>
                 <th>Nama Part</th>
+                <th style="width: 150px" class="text-center">Jenis</th>
                 <!-- <th>Deskripsi</th> -->
-                <th style="width: 140px" class="text-center">Aksi</th>
+                <th style="width: 160px" class="text-center">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -132,11 +145,34 @@
                   <td>
                     <span class="fw-bold text-dark">{{ $item->nama_parts }}</span>
                   </td>
+                  <td class="text-center">
+                    @php
+                      $rawJenis = $item->getRawOriginal('jenis');
+                      $jenisBadge = match ($rawJenis) {
+                        null => ['class' => 'bg-secondary-subtle text-secondary border', 'label' => 'Belum ditentukan'],
+                        'sub_part' => ['class' => 'bg-primary', 'label' => 'Sub part'],
+                        'komponen' => ['class' => 'bg-success', 'label' => 'Komponen'],
+                        default => ['class' => 'bg-secondary', 'label' => 'Part'],
+                      };
+                    @endphp
+                    <span class="badge {{ $jenisBadge['class'] }}">{{ $jenisBadge['label'] }}</span>
+                  </td>
                   <!-- <td class="text-muted">
                     {{ $item->deskripsi ?? '-' }}
                   </td> -->
                   <td class="text-center">
+                    @php
+                      $hasRincianBergambar = $item->rincian && filled($item->rincian->gambar);
+                      $rincianUrl = \Illuminate\Support\Facades\Route::has('admin.parts.rincian.edit')
+                        ? route('admin.parts.rincian.edit', $item->id)
+                        : '#';
+                    @endphp
                     <div class="btn-group btn-group-sm" role="group">
+                      <a href="{{ $rincianUrl }}"
+                         class="btn {{ $hasRincianBergambar ? 'btn-primary' : 'btn-outline-primary' }}"
+                         title="{{ $hasRincianBergambar ? 'Edit Rincian (sudah ada gambar)' : 'Atur Rincian' }}">
+                        <i class="bi bi-diagram-3"></i>
+                      </a>
                       <a href="{{ route('admin.parts.edit', $item->id) }}" class="btn btn-outline-warning" title="Edit Parts">
                         <i class="bi bi-pencil-square"></i>
                       </a>
@@ -180,7 +216,7 @@
                 </tr>
               @empty
                 <tr>
-                  <td colspan="6" class="text-center py-4 text-muted">
+                  <td colspan="5" class="text-center py-4 text-muted">
                     <i class="bi bi-inbox fs-2 d-block text-secondary mb-2"></i>
                     Belum ada data parts. Klik tombol <strong>Tambah Parts</strong> untuk menambahkan.
                   </td>

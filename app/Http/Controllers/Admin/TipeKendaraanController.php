@@ -179,7 +179,7 @@ class TipeKendaraanController extends Controller
     public function spareparts($id)
     {
         $tipeKendaraan = TipeKendaraan::with(['spareparts.sparepartParts'])->findOrFail($id);
-        $allSpareparts = Sparepart::withCount('sparepartParts')->orderBy('nama_sparepart')->get();
+        $allSpareparts = Sparepart::utama()->withCount('sparepartParts')->orderBy('nama_sparepart')->get();
         $attachedIds = $tipeKendaraan->spareparts->pluck('id')->toArray();
 
         return view('admin.tipe_kendaraan.spareparts', compact('tipeKendaraan', 'allSpareparts', 'attachedIds'));

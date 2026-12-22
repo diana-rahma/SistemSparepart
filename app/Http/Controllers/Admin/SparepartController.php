@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class SparepartController extends Controller
 {
@@ -18,7 +19,8 @@ class SparepartController extends Controller
     {
         $search = $request->input('search');
 
-        $spareparts = Sparepart::withCount(['sparepartParts', 'tipeKendaraans'])
+        $spareparts = Sparepart::utama()
+            ->withCount(['sparepartParts', 'tipeKendaraans'])
             ->when($search, function ($query, $search) {
                 return $query->where('nama_sparepart', 'like', "%{$search}%");
             })
@@ -73,10 +75,17 @@ public function store(Request $request)
      */
    public function mapping($id)
     {
-        $sparepart = Sparepart::with(['sparepartParts.part', 'sparepartParts.penanda'])->findOrFail($id);
-        $parts = Parts::orderBy('nama_parts')->get();
+        $sparepart = Sparepart::with(['indukPart', 'sparepartParts.part', 'sparepartParts.penanda'])->findOrFail($id);
+        $jenisBoleh = $this->jenisBolehUntuk($sparepart);
 
-        return view('admin.spareparts.mapping', compact('sparepart', 'parts'));
+        $parts = match ($jenisBoleh) {
+            'part' => Parts::jenisPart()->orderBy('nama_parts')->get(),
+            'sub_part' => Parts::jenisSubPart()->orderBy('nama_parts')->get(),
+            'komponen' => Parts::jenisKomponen()->orderBy('nama_parts')->get(),
+            default => collect(),
+        };
+
+        return view('admin.spareparts.mapping', compact('sparepart', 'parts', 'jenisBoleh'));
     }
 
     /**
@@ -85,13 +94,31 @@ public function store(Request $request)
      */
     public function storePart(Request $request, $id)
     {
-        $sparepart = Sparepart::findOrFail($id);
+        $sparepart = Sparepart::with('indukPart')->findOrFail($id);
+        $jenisBoleh = $this->jenisBolehUntuk($sparepart);
+
+        if ($jenisBoleh === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Part berjenis komponen tidak memiliki rincian sehingga tidak dapat diberi mapping.',
+            ], 422);
+        }
+
+        $partExistsRule = Rule::exists('parts', 'id')->where(function ($query) use ($jenisBoleh) {
+            if ($jenisBoleh === 'part') {
+                $query->where(function ($q) {
+                    $q->where('jenis', 'part')->orWhereNull('jenis');
+                });
+            } else {
+                $query->where('jenis', $jenisBoleh);
+            }
+        });
 
         $validated = $request->validate([
-            'part_id'         => 'required|exists:parts,id',
+            'part_id'         => ['required', $partExistsRule],
             'nomor_referensi' => 'required|string|max:50',
             'jumlah'          => 'required|integer|min:1',
-            'unit'            => 'required|in:pcs/bogie,set/bogie,set,pcs',
+            'unit'            => 'required|in:pcs/bogie,set/bogie,pcs/cart,set/cart,set,pcs',
             'tip_x'  => 'required|numeric|between:0,100',
             'tip_y'  => 'required|numeric|between:0,100',
             'tail_x' => 'required|numeric|between:0,100',
@@ -100,7 +127,7 @@ public function store(Request $request)
             'box_y'  => 'required|numeric|between:0,100',
         ], [
             'part_id.required'         => 'Pilih part terlebih dahulu.',
-            'part_id.exists'           => 'Part yang dipilih tidak valid.',
+            'part_id.exists'           => 'Part yang dipilih tidak sesuai tingkat sparepart ini.',
             'nomor_referensi.required' => 'Nomor referensi wajib diisi.',
             'jumlah.required'          => 'Jumlah wajib diisi.',
             'unit.required'            => 'Unit wajib dipilih.',
@@ -175,6 +202,15 @@ public function store(Request $request)
         $penanda->delete();
 
         return response()->json(['success' => true, 'message' => 'Panah berhasil dihapus.']);
+    }
+
+    private function jenisBolehUntuk(Sparepart $sparepart): ?string
+    {
+        if ($sparepart->part_id === null) {
+            return 'part';
+        }
+
+        return $sparepart->indukPart?->jenisIsiRincian();
     }
 
     /** Bentuk data yang dibaca JavaScript, sama dengan $mappingsData di view. */

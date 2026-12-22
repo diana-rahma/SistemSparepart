@@ -137,12 +137,31 @@
 @endpush
 
 @section('content')
+@php
+  $pageTitle = $sparepart->part_id
+    ? 'Rincian: '.($sparepart->indukPart?->nama_parts ?? $sparepart->nama_sparepart)
+    : $sparepart->nama_sparepart;
+  $hasTrail = !empty($trailItems);
+  $lastTrail = $hasTrail ? $trailItems[count($trailItems) - 1] : null;
+  $backTrailIds = $hasTrail ? array_slice($validTrailIds, 0, -1) : [];
+@endphp
 <!--begin::App Content Header-->
 <div class="app-content-header">
   <div class="container-fluid">
     <div class="row align-items-center">
       <div class="col-sm-6">
-        @if(isset($tipeKendaraan))
+        @if($lastTrail)
+          @php
+            $backUrl = route('spareparts.detail', array_filter([
+              'vehicleId' => $vehicleId,
+              'sparepartId' => $lastTrail['id'],
+              'trail' => $backTrailIds !== [] ? implode(',', $backTrailIds) : null,
+            ], fn ($v) => $v !== null));
+          @endphp
+          <a href="{{ $backUrl }}" class="btn btn-sm btn-outline-secondary mb-2 rounded-pill">
+            <i class="bi bi-arrow-left me-1"></i>Kembali ke {{ $lastTrail['label'] }}
+          </a>
+        @elseif(isset($tipeKendaraan))
           <a href="{{ route('spareparts.show', $tipeKendaraan->id) }}" class="btn btn-sm btn-outline-secondary mb-2 rounded-pill">
             <i class="bi bi-arrow-left me-1"></i>Kembali ke Sparepart {{ $tipeKendaraan->nama }}
           </a>
@@ -161,7 +180,18 @@
           @if(isset($tipeKendaraan))
             <li class="breadcrumb-item"><a href="{{ route('spareparts.show', $tipeKendaraan->id) }}">{{ $tipeKendaraan->nama }}</a></li>
           @endif
-          <li class="breadcrumb-item active" aria-current="page">{{ $sparepart->nama_sparepart }}</li>
+          @foreach($trailItems as $trailIndex => $trailItem)
+            @php
+              $parentTrailIds = array_slice($validTrailIds, 0, $trailIndex);
+              $crumbUrl = route('spareparts.detail', array_filter([
+                'vehicleId' => $vehicleId,
+                'sparepartId' => $trailItem['id'],
+                'trail' => $parentTrailIds !== [] ? implode(',', $parentTrailIds) : null,
+              ], fn ($v) => $v !== null));
+            @endphp
+            <li class="breadcrumb-item"><a href="{{ $crumbUrl }}">{{ $trailItem['label'] }}</a></li>
+          @endforeach
+          <li class="breadcrumb-item active" aria-current="page">{{ $pageTitle }}</li>
         </ol>
       </div>
     </div>
@@ -177,8 +207,8 @@
     <div class="card shadow-sm border-0 mb-4 bg-primary text-white" style="border-radius: 12px;">
       <div class="card-body p-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
         <div>
-          <span class="badge bg-white text-primary mb-2 fw-semibold">Diagram Sparepart</span>
-          <h2 class="fw-bold m-0 text-white" style="font-size: clamp(1.35rem, 3vw, 2rem);">{{ $sparepart->nama_sparepart }}</h2>
+          <span class="badge bg-white text-primary mb-2 fw-semibold">{{ $sparepart->part_id ? 'Rincian Part' : 'Diagram Sparepart' }}</span>
+          <h2 class="fw-bold m-0 text-white" style="font-size: clamp(1.35rem, 3vw, 2rem);">{{ $pageTitle }}</h2>
           @if(isset($tipeKendaraan))
             <small class="opacity-75 d-block mt-1"><i class="bi bi-car-front me-1"></i>Kendaraan: {{ $tipeKendaraan->nama }}</small>
           @endif
@@ -282,6 +312,11 @@
                       $partKode = $firstItem->part ? ($firstItem->part->kode_parts ?? $firstItem->part->kode_part) : '-';
                       $partNama = $firstItem->part ? ($firstItem->part->nama_parts ?? $firstItem->part->nama_part) : '-';
                       $stokTersedia = $firstItem->part && $firstItem->part->stok ? (int) $firstItem->part->stok->jumlah : 0;
+                      $rincianPart = $firstItem->part?->rincian;
+                      $hasRincianBergambar = $firstItem->part
+                        && $firstItem->part->jenis !== 'komponen'
+                        && $rincianPart
+                        && filled($rincianPart->gambar);
                     @endphp
                     <tr data-ref="{{ trim($ref) }}" style="cursor: pointer;">
                       <td class="text-center" onclick="event.stopPropagation()">
@@ -294,7 +329,18 @@
                       </td>
                       <td class="text-center fw-bold text-primary fs-6">{{ $ref }}</td>
                       <td class="font-monospace small fw-bold text-dark">{{ $partKode }}</td>
-                      <td class="small fw-semibold text-dark">{{ $partNama }}</td>
+                      <td class="small fw-semibold text-dark">
+                        {{ $partNama }}
+                        @if($hasRincianBergambar)
+                          <div class="mt-1">
+                            <a href="{{ route('spareparts.detail', ['vehicleId' => $vehicleId, 'sparepartId' => $rincianPart->id, 'trail' => $nextTrail]) }}"
+                               class="btn btn-outline-primary btn-sm py-0 px-2 rounded-pill"
+                               onclick="event.stopPropagation()">
+                              <i class="bi bi-diagram-3 me-1"></i>Lihat rincian
+                            </a>
+                          </div>
+                        @endif
+                      </td>
                       <td class="text-center fw-bold">{{ $totalJumlah }}</td>
                       <td class="text-center text-uppercase small">{{ $unit }}</td>
                     </tr>

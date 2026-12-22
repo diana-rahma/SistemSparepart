@@ -88,7 +88,7 @@
           <div class="col-md-7">
             <span class="badge bg-white text-primary mb-2 fw-semibold">Tipe Kendaraan Terpilih</span>
             <h2 class="fw-bold m-0 text-white" style="font-size: clamp(1.35rem, 3vw, 2rem);">{{ $tipeKendaraan->nama }}</h2>
-            <div class="d-flex flex-wrap gap-2 mt-2">
+            <!-- <div class="d-flex flex-wrap gap-2 mt-2">
               @if($tipeKendaraan->model)
                 <span class="badge bg-white bg-opacity-25 text-white border"><i class="bi bi-car-front me-1"></i>Model: {{ $tipeKendaraan->model->nama }}</span>
               @endif
@@ -101,7 +101,7 @@
               @if($tipeKendaraan->tahun_produksi)
                 <span class="badge bg-white bg-opacity-25 text-white border"><i class="bi bi-calendar-event me-1"></i>Tahun: {{ $tipeKendaraan->tahun_produksi }}</span>
               @endif
-            </div>
+            </div> -->
           </div>
           <div class="col-md-3 text-start text-md-end">
             <span class="fs-3 fw-bold d-block">{{ $tipeKendaraan->spareparts->count() }} Sparepart</span>
