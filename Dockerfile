@@ -16,6 +16,18 @@ FROM composer:2 AS vendor
 
 WORKDIR /app
 
+# Memasang ekstensi PHP GD untuk kebutuhan Composer
+RUN apk add --no-cache \
+    freetype-dev \
+    libjpeg-turbo-dev \
+    libpng-dev \
+    libwebp-dev \
+    && docker-php-ext-configure gd \
+        --with-freetype \
+        --with-jpeg \
+        --with-webp \
+    && docker-php-ext-install -j$(nproc) gd
+
 COPY composer.json composer.lock ./
 
 RUN composer install \
