@@ -122,8 +122,8 @@
 
       <div class="col-lg-6 mb-4">
         <div class="card card-outline card-success shadow-sm mb-4 d-none" id="formCard">
-          <div class="card-header bg-success text-white">
-            <h5 class="card-title fw-bold fs-6 m-0"><i class="bi bi-plus-square me-1"></i> Lengkapi Data Mapping</h5>
+          <div class="card-header bg-success text-white" id="formCardHeader">
+            <h5 class="card-title fw-bold fs-6 m-0" id="formCardTitle"><i class="bi bi-plus-square me-1"></i> Lengkapi Data Mapping</h5>
           </div>
           <div class="card-body p-3">
             <form id="partMappingForm">
@@ -182,8 +182,7 @@
                     <th>Nama Part</th>
                     <th style="width:60px" class="text-center">Jumlah</th>
                     <th style="width:60px" class="text-center">Unit</th>
-                    <th style="width:60px" class="text-center">Panah</th>
-                    <th style="width:45px" class="text-center">Aksi</th>
+                    <th style="width:75px" class="text-center">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="partsTbody"></tbody>
@@ -235,13 +234,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const MIN_ARROW_PX = 20;    // panah lebih pendek dari ini dianggap klik biasa
 
   let mappings = @json($mappingsData);
-  let state = 'idle';         // idle -> drawing-arrow -> placing-number -> form
-  let draft = null, dragging = false, previewBox = null, activeRef = null;
+  let state = 'idle';         // idle -> drawing-arrow -> placing-number -> form | edit
+  let draft = null, dragging = false, previewBox = null, activeRef = null, editingId = null;
 
   const dragCanvas = $('dragCanvas'), gSaved = $('gSaved'), gDraft = $('gDraft');
   const markersBox = $('markersContainer'), tbody = $('partsTbody');
   const formCard = $('formCard'), form = $('partMappingForm'), hint = $('modeHint');
-  const btnTambah = $('btnTambah');
+  const formCardHeader = $('formCardHeader'), formCardTitle = $('formCardTitle');
+  const btnTambah = $('btnTambah'), btnSimpan = $('btnSimpanArea');
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const HINTS = {
@@ -250,16 +250,29 @@ document.addEventListener('DOMContentLoaded', () => {
     'form': 'Lengkapi data di samping. Klik gambar lagi untuk memindahkan kotak nomor.',
   };
 
+  function syncFormChrome(isEdit) {
+    formCard.classList.toggle('card-success', !isEdit);
+    formCard.classList.toggle('card-warning', isEdit);
+    formCardHeader.className = isEdit ? 'card-header bg-warning text-dark' : 'card-header bg-success text-white';
+    formCardTitle.innerHTML = isEdit
+      ? '<i class="bi bi-pencil-square me-1"></i> Edit Mapping'
+      : '<i class="bi bi-plus-square me-1"></i> Lengkapi Data Mapping';
+    btnSimpan.className = isEdit ? 'btn btn-sm btn-warning' : 'btn btn-sm btn-success';
+    btnSimpan.innerHTML = isEdit
+      ? '<i class="bi bi-check-circle me-1"></i>Simpan Perubahan'
+      : '<i class="bi bi-check-circle me-1"></i>Simpan Mapping';
+  }
+
   function setState(s) {
     state = s;
-    dragCanvas.classList.toggle('active', s !== 'idle');
-    hint.classList.toggle('d-none', s === 'idle');
+    dragCanvas.classList.toggle('active', s === 'drawing-arrow' || s === 'placing-number' || s === 'form');
+    hint.classList.toggle('d-none', !HINTS[s]);
     hint.innerHTML = HINTS[s] || '';
-    formCard.classList.toggle('d-none', s !== 'form');
+    formCard.classList.toggle('d-none', s !== 'form' && s !== 'edit');
     btnTambah.innerHTML = s === 'idle'
       ? '<i class="bi bi-plus-circle me-1"></i>Tambah Mapping'
       : '<i class="bi bi-x-circle me-1"></i>Batal';
-    if (s === 'form') $('fPartId').focus();
+    if (s === 'form' || s === 'edit') $('fPartId').focus();
   }
 
   const arrowLine = (p, W, H, attrs = '', cls = '') =>
@@ -297,17 +310,20 @@ document.addEventListener('DOMContentLoaded', () => {
         <td class="small text-secondary">${esc(m.part_nama)}</td>
         <td class="text-center fw-semibold">${m.jumlah}</td>
         <td class="text-center small text-uppercase">${esc(m.unit)}</td>
-        <td class="text-center"><span class="badge bg-secondary">${m.penanda.length}</span></td>
-        <td class="text-center"><button type="button" class="btn btn-outline-danger btn-sm p-1 py-0" title="Hapus mapping"><i class="bi bi-trash"></i></button></td>`;
+        <td class="text-center text-nowrap">
+          <button type="button" class="btn btn-outline-warning btn-sm p-1 py-0 me-1 btn-edit-mapping" title="Edit mapping"><i class="bi bi-pencil"></i></button>
+          <button type="button" class="btn btn-outline-danger btn-sm p-1 py-0 btn-delete-mapping" title="Hapus mapping"><i class="bi bi-trash"></i></button>
+        </td>`;
       tr.addEventListener('click', () => highlightByRef(m.nomor_referensi, true));
-      tr.querySelector('button').addEventListener('click', e => { e.stopPropagation(); hapusMapping(m.id); });
+      tr.querySelector('.btn-edit-mapping').addEventListener('click', e => { e.stopPropagation(); startEdit(m); });
+      tr.querySelector('.btn-delete-mapping').addEventListener('click', e => { e.stopPropagation(); hapusMapping(m.id); });
       tbody.appendChild(tr);
     });
 
     gSaved.innerHTML = arrows;
     $('partCountBadge').textContent = mappings.length + ' Part';
     if (!mappings.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted small">Belum ada part yang ter-mapping.<br>Tekan "Tambah Mapping" lalu gambar panah ke part.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted small">Belum ada part yang ter-mapping.<br>Tekan "Tambah Mapping" lalu gambar panah ke part.</td></tr>';
     }
     applyHighlight(false);
     drawDraft();
@@ -346,11 +362,26 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function cancelDraft() {
-    draft = null; dragging = false;
+    draft = null; dragging = false; editingId = null;
     form.reset();
     lockExisting(null);
+    syncFormChrome(false);
     drawDraft();
     setState('idle');
+  }
+
+  function startEdit(m) {
+    draft = null; dragging = false;
+    drawDraft();
+    editingId = m.id;
+    form.reset();
+    lockExisting(null);
+    $('fPartId').value = String(m.part_id);
+    $('fRef').value = m.nomor_referensi;
+    $('fJumlah').value = m.jumlah;
+    $('fUnit').value = m.unit;
+    syncFormChrome(true);
+    setState('edit');
   }
 
   const pct = e => {
@@ -368,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
       draft = { tip_x: p.x, tip_y: p.y, tail_x: p.x, tail_y: p.y, box_x: null, box_y: null };
       dragging = true;
       dragCanvas.setPointerCapture(e.pointerId);
-    } else if (state === 'placing-number' || state === 'form') {
+    } else if ((state === 'placing-number' || state === 'form') && draft) {
       draft.box_x = p.x; draft.box_y = p.y;
       drawDraft();
       setState('form');
@@ -396,7 +427,15 @@ document.addEventListener('DOMContentLoaded', () => {
     setState('placing-number');
   });
 
-  btnTambah.addEventListener('click', () => state === 'idle' ? setState('drawing-arrow') : cancelDraft());
+  btnTambah.addEventListener('click', () => {
+    if (state === 'idle') {
+      editingId = null;
+      syncFormChrome(false);
+      setState('drawing-arrow');
+    } else {
+      cancelDraft();
+    }
+  });
   $('btnBatalArea').addEventListener('click', cancelDraft);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && state !== 'idle') cancelDraft(); });
   $('fRef').addEventListener('input', () => { if (previewBox) previewBox.textContent = $('fRef').value.trim() || '?'; });
@@ -409,6 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (previewBox) previewBox.textContent = $('fRef').value.trim() || '?';
   }
   $('fPartId').addEventListener('change', e => {
+    if (state === 'edit') return;
     const m = mappings.find(x => String(x.part_id) === e.target.value);
     if (!m) { $('fRef').value = ''; $('fJumlah').value = 1; $('fUnit').value = ''; }
     lockExisting(m || null);
@@ -421,30 +461,54 @@ document.addEventListener('DOMContentLoaded', () => {
     body: body ? JSON.stringify(body) : undefined,
   }).then(r => r.json());
 
+  const firstError = (res, fallback) => {
+    if (res && res.errors) {
+      const msgs = Object.values(res.errors).flat();
+      if (msgs.length) return msgs[0];
+    }
+    return (res && res.message) || fallback;
+  };
+
   form.addEventListener('submit', e => {
     e.preventDefault();
-    if (!draft || draft.box_x === null) return showAlert('danger', 'Gambar panah dan tempatkan kotak nomor terlebih dahulu.');
+    const isEdit = state === 'edit' && editingId !== null;
     const ref = $('fRef').value.trim();
     if (!ref) return showAlert('danger', 'Nomor referensi wajib diisi.');
 
-    const btn = $('btnSimpanArea');
-    btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...';
+    if (!isEdit && (!draft || draft.box_x === null)) {
+      return showAlert('danger', 'Gambar panah dan tempatkan kotak nomor terlebih dahulu.');
+    }
 
-    call(URLS.store, 'POST', {
-      part_id: $('fPartId').value, nomor_referensi: ref, jumlah: $('fJumlah').value, unit: $('fUnit').value,
-      tip_x: draft.tip_x, tip_y: draft.tip_y, tail_x: draft.tail_x, tail_y: draft.tail_y,
-      box_x: draft.box_x, box_y: draft.box_y,
-    }).then(res => {
-      if (!res.success) return showAlert('danger', res.message || 'Gagal menyimpan mapping.');
+    btnSimpan.disabled = true;
+    btnSimpan.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...';
+
+    const request = isEdit
+      ? call(`${URLS.parts}/${editingId}`, 'PUT', {
+          part_id: $('fPartId').value,
+          nomor_referensi: ref,
+          jumlah: $('fJumlah').value,
+          unit: $('fUnit').value,
+        })
+      : call(URLS.store, 'POST', {
+          part_id: $('fPartId').value, nomor_referensi: ref, jumlah: $('fJumlah').value, unit: $('fUnit').value,
+          tip_x: draft.tip_x, tip_y: draft.tip_y, tail_x: draft.tail_x, tail_y: draft.tail_y,
+          box_x: draft.box_x, box_y: draft.box_y,
+        });
+
+    request.then(res => {
+      if (!res.success) return showAlert('danger', firstError(res, isEdit ? 'Gagal memperbarui mapping.' : 'Gagal menyimpan mapping.'));
       const i = mappings.findIndex(m => m.id === res.data.id);   // data = mapping lengkap + semua penandanya
       if (i >= 0) mappings[i] = res.data; else mappings.push(res.data);
+      const newRef = res.data.nomor_referensi;
       cancelDraft();
-      render(); 
-      highlightByRef(res.data.nomor_referensi);
+      render();
+      highlightByRef(newRef);
       showAlert('success', res.message);
-    }).catch(err => { console.error(err); showAlert('danger', 'Terjadi kesalahan sistem saat menyimpan mapping.'); })
-      .finally(() => { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check-circle me-1"></i>Simpan Mapping'; });
+    }).catch(err => { console.error(err); showAlert('danger', isEdit ? 'Terjadi kesalahan sistem saat memperbarui mapping.' : 'Terjadi kesalahan sistem saat menyimpan mapping.'); })
+      .finally(() => {
+        btnSimpan.disabled = false;
+        syncFormChrome(state === 'edit');
+      });
   });
 
   function hapusMapping(id) {
@@ -463,7 +527,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!result.isConfirmed) return;
 
       call(`${URLS.parts}/${id}`, 'DELETE').then(res => {
-        if (res.success) { mappings = mappings.filter(m => m.id !== id); render(); }
+        if (res.success) {
+          if (editingId === id) cancelDraft();
+          mappings = mappings.filter(m => m.id !== id);
+          render();
+        }
         showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menghapus mapping.');
       }).catch(() => showAlert('danger', 'Terjadi kesalahan sistem saat menghapus mapping.'));
     });

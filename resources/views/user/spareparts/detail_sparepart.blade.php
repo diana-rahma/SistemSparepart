@@ -314,7 +314,7 @@
                       $stokTersedia = $firstItem->part && $firstItem->part->stok ? (int) $firstItem->part->stok->jumlah : 0;
                       $rincianPart = $firstItem->part?->rincian;
                       $hasRincianBergambar = $firstItem->part
-                        && $firstItem->part->jenis !== 'komponen'
+                        && $firstItem->part->jenis !== 'part'
                         && $rincianPart
                         && filled($rincianPart->gambar);
                     @endphp

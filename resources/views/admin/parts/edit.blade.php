@@ -64,12 +64,12 @@
                   @if($rawJenis === null)
                     <option value="" @selected($selectedJenis === null || $selectedJenis === '')>-- Belum ditentukan --</option>
                   @endif
-                  <option value="part" @selected($selectedJenis === 'part')>Part</option>
-                  <option value="sub_part" @selected($selectedJenis === 'sub_part')>Sub part</option>
                   <option value="komponen" @selected($selectedJenis === 'komponen')>Komponen</option>
+                  <option value="sub_komponen" @selected($selectedJenis === 'sub_komponen')>Sub komponen</option>
+                  <option value="part" @selected($selectedJenis === 'part')>Part</option>
                 </select>
                 <small class="form-text text-muted">
-                  Part: muncul di sparepart unit. Sub part: isi rincian part. Komponen: isi rincian sub part, tidak punya rincian.
+                  Komponen: muncul di sparepart unit. Sub komponen: isi rincian komponen. Part: isi rincian sub komponen, tidak punya rincian.
                 </small>
                 @error('jenis')
                   <div class="invalid-feedback">{{ $message }}</div>

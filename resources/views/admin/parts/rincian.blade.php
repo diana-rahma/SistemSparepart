@@ -5,9 +5,9 @@
   $selectedJenis = old('jenis', $part->jenis);
   $rincian = $part->rincian;
   $hasGambar = $rincian && filled($rincian->gambar);
-  $isKomponen = $part->jenis === 'komponen';
-  $isSelectedKomponen = $selectedJenis === 'komponen';
-  $canProceedToMapping = ! $isKomponen && $hasGambar;
+  $isPart = $part->jenis === 'part';
+  $isSelectedPart = $selectedJenis === 'part';
+  $canProceedToMapping = ! $isPart && $hasGambar;
 @endphp
 
 <!--begin::App Content Header-->
@@ -77,9 +77,9 @@
                   class="form-select @error('jenis') is-invalid @enderror"
                   required
                 >
-                  <option value="part" @selected($selectedJenis === 'part')>Part</option>
-                  <option value="sub_part" @selected($selectedJenis === 'sub_part')>Sub part</option>
                   <option value="komponen" @selected($selectedJenis === 'komponen')>Komponen</option>
+                  <option value="sub_komponen" @selected($selectedJenis === 'sub_komponen')>Sub komponen</option>
+                  <option value="part" @selected($selectedJenis === 'part')>Part</option>
                 </select>
                 @if($dipakaiDiSparepartPart)
                   <small class="form-text text-warning-emphasis d-block mt-1">
@@ -122,14 +122,14 @@
                   id="gambar"
                   class="form-control @error('gambar') is-invalid @enderror"
                   accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
-                  @disabled($isSelectedKomponen)
+                  @disabled($isSelectedPart)
                 >
 
                 <small id="gambarHelpText" class="form-text text-muted d-block mt-1">
                   Format yang didukung: jpg, jpeg, png, webp, atau pdf (maks. 10MB).
                 </small>
-                <small id="komponenGambarNotice" class="form-text text-secondary {{ $isSelectedKomponen ? 'd-block' : 'd-none' }}">
-                  <i class="bi bi-lock me-1"></i>Jenis <strong>Komponen</strong> tidak memiliki rincian, sehingga unggah gambar dinonaktifkan.
+                <small id="partGambarNotice" class="form-text text-secondary {{ $isSelectedPart ? 'd-block' : 'd-none' }}">
+                  <i class="bi bi-lock me-1"></i>Jenis <strong>Part</strong> tidak memiliki rincian, sehingga unggah gambar dinonaktifkan.
                 </small>
 
                 @error('gambar')
@@ -152,9 +152,9 @@
         <div class="card shadow-sm mb-4">
           <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div>
-              @if($isKomponen)
+              @if($isPart)
                 <p class="mb-0 text-muted small">
-                  <i class="bi bi-info-circle me-1"></i>Part berjenis <strong>Komponen</strong> tidak memiliki rincian sehingga tidak dapat dilanjutkan ke mapping.
+                  <i class="bi bi-info-circle me-1"></i>Data berjenis <strong>Part</strong> tidak memiliki rincian sehingga tidak dapat dilanjutkan ke mapping.
                 </p>
               @elseif(! $hasGambar)
                 <p class="mb-0 text-muted small">
@@ -162,7 +162,7 @@
                 </p>
               @else
                 <p class="mb-0 text-muted small">
-                  <i class="bi bi-check-circle text-success me-1"></i>Gambar rincian siap dipetakan ke {{ $part->jenisIsiRincian() === 'komponen' ? 'komponen' : 'sub part' }}.
+                  <i class="bi bi-check-circle text-success me-1"></i>Gambar rincian siap dipetakan ke {{ $part->jenisIsiRincian() === 'part' ? 'part' : 'sub komponen' }}.
                 </p>
               @endif
             </div>
@@ -188,17 +188,17 @@
   document.addEventListener('DOMContentLoaded', function () {
     const jenisSelect = document.getElementById('jenis');
     const gambarInput = document.getElementById('gambar');
-    const komponenNotice = document.getElementById('komponenGambarNotice');
+    const partNotice = document.getElementById('partGambarNotice');
 
-    if (!jenisSelect || !gambarInput || !komponenNotice) {
+    if (!jenisSelect || !gambarInput || !partNotice) {
       return;
     }
 
     function syncGambarInputState() {
-      const isKomponen = jenisSelect.value === 'komponen';
-      gambarInput.disabled = isKomponen;
-      komponenNotice.classList.toggle('d-block', isKomponen);
-      komponenNotice.classList.toggle('d-none', !isKomponen);
+      const isPart = jenisSelect.value === 'part';
+      gambarInput.disabled = isPart;
+      partNotice.classList.toggle('d-block', isPart);
+      partNotice.classList.toggle('d-none', !isPart);
     }
 
     jenisSelect.addEventListener('change', syncGambarInputState);

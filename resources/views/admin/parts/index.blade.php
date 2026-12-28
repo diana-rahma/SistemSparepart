@@ -35,6 +35,48 @@
       </div>
     @endif
 
+    @if(session('import_summary'))
+      @php
+        $importSummary = session('import_summary');
+        $dupItems = $importSummary['duplicates'] ?? [];
+        $invalidJenisItems = $importSummary['invalid_jenis'] ?? [];
+      @endphp
+      <div class="card border-info shadow-sm mb-4">
+        <div class="card-header bg-info-subtle d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
+          <strong class="small text-dark"><i class="bi bi-clipboard-data me-1"></i>Ringkasan Import Excel</strong>
+          <div class="d-flex flex-wrap gap-2 small">
+            <span class="badge bg-success">{{ $importSummary['imported'] ?? 0 }} berhasil</span>
+            <span class="badge bg-warning text-dark">{{ count($dupItems) }} duplikat dilewati</span>
+            <span class="badge bg-danger">{{ count($invalidJenisItems) }} jenis tidak valid dilewati</span>
+          </div>
+        </div>
+        @if(!empty($dupItems) || !empty($invalidJenisItems))
+          <div class="card-body py-2 px-3 small">
+            @if(!empty($dupItems))
+              <div class="mb-2">
+                <strong class="text-warning-emphasis d-block mb-1">Dilewati karena duplikat:</strong>
+                <ul class="mb-0 ps-3">
+                  @foreach($dupItems as $item)
+                    <li>Baris {{ $item['row'] }} — <code>{{ $item['kode'] }}</code>: {{ $item['reason'] }}</li>
+                  @endforeach
+                </ul>
+              </div>
+            @endif
+            @if(!empty($invalidJenisItems))
+              <div>
+                <strong class="text-danger d-block mb-1">Dilewati karena jenis tidak valid:</strong>
+                <ul class="mb-0 ps-3">
+                  @foreach($invalidJenisItems as $item)
+                    <li>Baris {{ $item['row'] }} — <code>{{ $item['kode'] }}</code>: {{ $item['reason'] }}</li>
+                  @endforeach
+                </ul>
+              </div>
+            @endif
+          </div>
+        @endif
+      </div>
+    @endif
+
     @if($errors->any())
       <div class="alert alert-danger alert-dismissible fade show" role="alert">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ $errors->first() }}
@@ -59,9 +101,9 @@
             <select name="jenis" class="form-select form-select-sm" style="width: 210px;" onchange="this.form.submit()" aria-label="Filter Jenis">
               <option value="">Semua Jenis</option>
               <option value="belum" @selected($jenis === 'belum')>Belum ditentukan ({{ $belumDitentukanCount }})</option>
-              <option value="part" @selected($jenis === 'part')>Part</option>
-              <option value="sub_part" @selected($jenis === 'sub_part')>Sub part</option>
               <option value="komponen" @selected($jenis === 'komponen')>Komponen</option>
+              <option value="sub_komponen" @selected($jenis === 'sub_komponen')>Sub komponen</option>
+              <option value="part" @selected($jenis === 'part')>Part</option>
             </select>
             <div class="input-group input-group-sm" style="width: 220px;">
               <input type="text" name="search" class="form-control" placeholder="Cari parts..." value="{{ request('search') }}">
@@ -99,7 +141,21 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
               </div>
               <div class="modal-body">
-                <p class="text-muted small">Pilih file Excel (.xlsx atau .xls). Baris pertama wajib berisi header <strong>Part Number</strong> dan <strong>Nama Part</strong>. Kolom <strong>Jenis</strong> bersifat opsional (<code>part</code>, <code>sub_part</code>, atau <code>komponen</code>; jika kosong atau tidak ada, disimpan sebagai <em>belum ditentukan</em> dan tetap diperlakukan sebagai <code>part</code> pada mapping). Part Number duplikat akan dilewati.</p>
+                <div class="text-muted small mb-3">
+                  <p class="mb-2">Pilih file Excel (<code>.xlsx</code> atau <code>.xls</code>). Baris pertama berisi heading (urutan kolom bebas, tidak peka huruf besar/kecil):</p>
+                  <ul class="mb-2 ps-3">
+                    <li><strong>Part Number</strong> <em>(wajib)</em> — kode part (dibaca sebagai teks agar nol di depan & angka panjang tetap utuh).</li>
+                    <li><strong>Nama Part</strong> <em>(wajib)</em> — nama part.</li>
+                    <li><strong>Jenis</strong> <em>(opsional)</em> — nilai valid:
+                      <ul class="ps-3 mt-1">
+                        <li><code>komponen</code>: muncul di sparepart unit (tingkat 1)</li>
+                        <li><code>sub_komponen</code>: isi rincian komponen (tingkat 2; penulisan <code>sub komponen</code> / <code>sub-komponen</code> diterima)</li>
+                        <li><code>part</code>: isi rincian sub komponen, tidak punya rincian (tingkat 3)</li>
+                      </ul>
+                    </li>
+                  </ul>
+                  <p class="mb-0">Bila kolom/sel <strong>Jenis</strong> kosong, otomatis disimpan sebagai <code>komponen</code>. Kode yang sama dengan <strong>jenis berbeda diizinkan</strong>, sedangkan kombinasi <strong>kode + jenis yang sama dilewati</strong> tanpa mengubah data lama. Baris dengan jenis tidak valid dilewati dan dilaporkan; baris valid lainnya tetap diimpor.</p>
+                </div>
                 <label for="partsExcelFile" class="form-label">File Excel</label>
                 <input type="file" name="file" id="partsExcelFile" class="form-control" accept=".xlsx,.xls" required>
               </div>
@@ -150,9 +206,9 @@
                       $rawJenis = $item->getRawOriginal('jenis');
                       $jenisBadge = match ($rawJenis) {
                         null => ['class' => 'bg-secondary-subtle text-secondary border', 'label' => 'Belum ditentukan'],
-                        'sub_part' => ['class' => 'bg-primary', 'label' => 'Sub part'],
-                        'komponen' => ['class' => 'bg-success', 'label' => 'Komponen'],
-                        default => ['class' => 'bg-secondary', 'label' => 'Part'],
+                        'sub_komponen' => ['class' => 'bg-primary', 'label' => 'Sub komponen'],
+                        'part' => ['class' => 'bg-success', 'label' => 'Part'],
+                        default => ['class' => 'bg-secondary', 'label' => 'Komponen'],
                       };
                     @endphp
                     <span class="badge {{ $jenisBadge['class'] }}">{{ $jenisBadge['label'] }}</span>
@@ -162,17 +218,27 @@
                   </td> -->
                   <td class="text-center">
                     @php
+                      $isJenisPart = $item->jenis === 'part';
                       $hasRincianBergambar = $item->rincian && filled($item->rincian->gambar);
                       $rincianUrl = \Illuminate\Support\Facades\Route::has('admin.parts.rincian.edit')
                         ? route('admin.parts.rincian.edit', $item->id)
                         : '#';
                     @endphp
                     <div class="btn-group btn-group-sm" role="group">
-                      <a href="{{ $rincianUrl }}"
-                         class="btn {{ $hasRincianBergambar ? 'btn-primary' : 'btn-outline-primary' }}"
-                         title="{{ $hasRincianBergambar ? 'Edit Rincian (sudah ada gambar)' : 'Atur Rincian' }}">
-                        <i class="bi bi-diagram-3"></i>
-                      </a>
+                      @if($isJenisPart)
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                disabled
+                                title="Jenis Part tidak memiliki rincian">
+                          <i class="bi bi-diagram-3"></i>
+                        </button>
+                      @else
+                        <a href="{{ $rincianUrl }}"
+                           class="btn {{ $hasRincianBergambar ? 'btn-primary' : 'btn-outline-primary' }}"
+                           title="{{ $hasRincianBergambar ? 'Edit Rincian (sudah ada gambar)' : 'Atur Rincian' }}">
+                          <i class="bi bi-diagram-3"></i>
+                        </a>
+                      @endif
                       <a href="{{ route('admin.parts.edit', $item->id) }}" class="btn btn-outline-warning" title="Edit Parts">
                         <i class="bi bi-pencil-square"></i>
                       </a>

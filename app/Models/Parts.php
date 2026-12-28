@@ -7,8 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 class Parts extends Model
 {
     public const ISI_RINCIAN = [
-        'part' => 'sub_part',
-        'sub_part' => 'komponen',
+        'komponen' => 'sub_komponen',
+        'sub_komponen' => 'part',
     ];
 
     protected $table = 'parts';
@@ -24,7 +24,7 @@ class Parts extends Model
 
     public function getJenisAttribute($value): string
     {
-        return $value ?? 'part';
+        return $value ?? 'komponen';
     }
 
     public function jenisIsiRincian(): ?string
@@ -35,46 +35,46 @@ class Parts extends Model
     public function alasanJenisTidakBolehDiubah(?string $jenisBaru): ?string
     {
         $jenisEfektifLama = $this->jenis;
-        $jenisEfektifBaru = ($jenisBaru === null || $jenisBaru === '') ? 'part' : $jenisBaru;
+        $jenisEfektifBaru = ($jenisBaru === null || $jenisBaru === '') ? 'komponen' : $jenisBaru;
 
         if ($jenisEfektifBaru === $jenisEfektifLama) {
             return null;
         }
 
         if ($this->sparepartParts()->exists()) {
-            return 'Jenis tidak dapat diubah karena part ini sudah digunakan sebagai isi pada mapping sparepart lain.';
+            return 'Jenis tidak dapat diubah karena data ini sudah digunakan sebagai isi pada mapping sparepart lain.';
         }
 
         if ($this->rincian()->whereHas('sparepartParts')->exists()) {
-            return 'Jenis tidak dapat diubah karena rincian part ini sudah memiliki mapping part di dalamnya.';
+            return 'Jenis tidak dapat diubah karena rincian data ini sudah memiliki mapping di dalamnya.';
         }
 
         if (
-            $jenisEfektifBaru === 'komponen'
+            $jenisEfektifBaru === 'part'
             && $this->rincian()->whereNotNull('gambar')->where('gambar', '!=', '')->exists()
         ) {
-            return 'Jenis tidak dapat diubah menjadi komponen karena part ini sudah memiliki rincian bergambar.';
+            return 'Jenis tidak dapat diubah menjadi part karena data ini sudah memiliki rincian bergambar.';
         }
 
         return null;
     }
 
-    public function scopeJenisPart($query)
+    public function scopeJenisKomponen($query)
     {
         return $query->where(function ($q) {
-            $q->where('jenis', 'part')
+            $q->where('jenis', 'komponen')
                 ->orWhereNull('jenis');
         });
     }
 
-    public function scopeJenisSubPart($query)
+    public function scopeJenisSubKomponen($query)
     {
-        return $query->where('jenis', 'sub_part');
+        return $query->where('jenis', 'sub_komponen');
     }
 
-    public function scopeJenisKomponen($query)
+    public function scopeJenisPart($query)
     {
-        return $query->where('jenis', 'komponen');
+        return $query->where('jenis', 'part');
     }
 
     public function getNamaPartAttribute()

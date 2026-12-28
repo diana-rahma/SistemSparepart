@@ -45,6 +45,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'admin'])->group(fun
     // Sparepart Diagram & Mapping
     Route::get('spareparts/{id}/mapping', [SparepartController::class, 'mapping'])->name('spareparts.mapping');
     Route::post('spareparts/{id}/parts', [SparepartController::class, 'storePart'])->name('spareparts.parts.store');
+    Route::put('spareparts/{id}/parts/{pivotId}', [SparepartController::class, 'updatePart'])->name('spareparts.parts.update');
     Route::delete('spareparts/{id}/parts/{pivotId}', [SparepartController::class, 'destroyPart'])->name('spareparts.parts.destroy');
     Route::delete('spareparts/{id}/penanda/{penandaId}', [SparepartController::class, 'destroyPenanda'])->name('spareparts.penanda.destroy');
     Route::resource('spareparts', SparepartController::class);

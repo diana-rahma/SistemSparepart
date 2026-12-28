@@ -57,12 +57,12 @@
                   required
                 >
                   <option value="" @selected(old('jenis') === null || old('jenis') === '')>-- Pilih jenis --</option>
-                  <option value="part" @selected(old('jenis') === 'part')>Part</option>
-                  <option value="sub_part" @selected(old('jenis') === 'sub_part')>Sub part</option>
                   <option value="komponen" @selected(old('jenis') === 'komponen')>Komponen</option>
+                  <option value="sub_komponen" @selected(old('jenis') === 'sub_komponen')>Sub komponen</option>
+                  <option value="part" @selected(old('jenis') === 'part')>Part</option>
                 </select>
                 <small class="form-text text-muted">
-                  Part: muncul di sparepart unit. Sub part: isi rincian part. Komponen: isi rincian sub part, tidak punya rincian.
+                  Komponen: muncul di sparepart unit. Sub komponen: isi rincian komponen. Part: isi rincian sub komponen, tidak punya rincian.
                 </small>
                 @error('jenis')
                   <div class="invalid-feedback">{{ $message }}</div>

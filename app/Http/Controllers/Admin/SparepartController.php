@@ -79,9 +79,9 @@ public function store(Request $request)
         $jenisBoleh = $this->jenisBolehUntuk($sparepart);
 
         $parts = match ($jenisBoleh) {
-            'part' => Parts::jenisPart()->orderBy('nama_parts')->get(),
-            'sub_part' => Parts::jenisSubPart()->orderBy('nama_parts')->get(),
             'komponen' => Parts::jenisKomponen()->orderBy('nama_parts')->get(),
+            'sub_komponen' => Parts::jenisSubKomponen()->orderBy('nama_parts')->get(),
+            'part' => Parts::jenisPart()->orderBy('nama_parts')->get(),
             default => collect(),
         };
 
@@ -100,22 +100,12 @@ public function store(Request $request)
         if ($jenisBoleh === null) {
             return response()->json([
                 'success' => false,
-                'message' => 'Part berjenis komponen tidak memiliki rincian sehingga tidak dapat diberi mapping.',
+                'message' => 'Jenis part adalah tingkat terbawah dan tidak memiliki rincian sehingga tidak dapat diberi mapping.',
             ], 422);
         }
 
-        $partExistsRule = Rule::exists('parts', 'id')->where(function ($query) use ($jenisBoleh) {
-            if ($jenisBoleh === 'part') {
-                $query->where(function ($q) {
-                    $q->where('jenis', 'part')->orWhereNull('jenis');
-                });
-            } else {
-                $query->where('jenis', $jenisBoleh);
-            }
-        });
-
         $validated = $request->validate([
-            'part_id'         => ['required', $partExistsRule],
+            'part_id'         => ['required', $this->partExistsRule($jenisBoleh)],
             'nomor_referensi' => 'required|string|max:50',
             'jumlah'          => 'required|integer|min:1',
             'unit'            => 'required|in:pcs/bogie,set/bogie,pcs/cart,set/cart,set,pcs',
@@ -169,6 +159,82 @@ public function store(Request $request)
     }
 
     /**
+     * Route: PUT /admin/spareparts/{id}/parts/{pivotId}
+     * Memperbarui data mapping (part, nomor referensi, jumlah, unit) tanpa mengubah koordinat penanda.
+     */
+    public function updatePart(Request $request, $id, $pivotId)
+    {
+        $sparepart = Sparepart::with('indukPart')->find($id);
+        $mapping = $sparepart ? SparepartPart::where('sparepart_id', $sparepart->id)->find($pivotId) : null;
+
+        if (!$mapping) {
+            return response()->json(['success' => false, 'message' => 'Mapping tidak ditemukan.'], 404);
+        }
+
+        $jenisBoleh = $this->jenisBolehUntuk($sparepart);
+
+        if ($jenisBoleh === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Jenis part adalah tingkat terbawah dan tidak memiliki rincian sehingga tidak dapat diberi mapping.',
+            ], 422);
+        }
+
+        if (is_string($request->input('nomor_referensi'))) {
+            $request->merge(['nomor_referensi' => trim($request->input('nomor_referensi'))]);
+        }
+
+        $validated = $request->validate([
+            'part_id' => [
+                'required',
+                $this->partExistsRule($jenisBoleh),
+                Rule::unique('sparepart_part', 'part_id')
+                    ->where('sparepart_id', $sparepart->id)
+                    ->ignore($mapping->id),
+            ],
+            'nomor_referensi' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('sparepart_part', 'nomor_referensi')
+                    ->where('sparepart_id', $sparepart->id)
+                    ->ignore($mapping->id),
+            ],
+            'jumlah' => 'required|integer|min:1',
+            'unit'   => 'required|in:pcs/bogie,set/bogie,pcs/cart,set/cart,set,pcs',
+        ], [
+            'part_id.required'         => 'Pilih part terlebih dahulu.',
+            'part_id.exists'           => 'Part yang dipilih tidak sesuai tingkat sparepart ini.',
+            'part_id.unique'           => 'Part tersebut sudah ter-mapping pada sparepart ini.',
+            'nomor_referensi.required' => 'Nomor referensi wajib diisi.',
+            'nomor_referensi.max'      => 'Nomor referensi maksimal 50 karakter.',
+            'nomor_referensi.unique'   => 'Nomor referensi tersebut sudah digunakan oleh mapping lain.',
+            'jumlah.required'          => 'Jumlah wajib diisi.',
+            'jumlah.integer'           => 'Jumlah harus berupa bilangan bulat.',
+            'jumlah.min'               => 'Jumlah minimal 1.',
+            'unit.required'            => 'Unit wajib dipilih.',
+            'unit.in'                  => 'Unit yang dipilih tidak valid.',
+        ]);
+
+        DB::transaction(function () use ($mapping, $validated) {
+            $mapping->update([
+                'part_id'         => $validated['part_id'],
+                'nomor_referensi' => $validated['nomor_referensi'],
+                'jumlah'          => (int) $validated['jumlah'],
+                'unit'            => $validated['unit'],
+            ]);
+        });
+
+        $mapping->load('part', 'penanda');
+
+        return response()->json([
+            'success' => true,
+            'message' => "Mapping nomor referensi {$mapping->nomor_referensi} berhasil diperbarui!",
+            'data' => $this->mappingPayload($mapping),
+        ]);
+    }
+
+    /**
      * Route: DELETE /admin/spareparts/{id}/parts/{pivotId}
      * Menghapus mapping beserta semua panahnya (penanda ikut terhapus lewat cascade di database).
      */
@@ -207,10 +273,23 @@ public function store(Request $request)
     private function jenisBolehUntuk(Sparepart $sparepart): ?string
     {
         if ($sparepart->part_id === null) {
-            return 'part';
+            return 'komponen';
         }
 
         return $sparepart->indukPart?->jenisIsiRincian();
+    }
+
+    private function partExistsRule(string $jenisBoleh)
+    {
+        return Rule::exists('parts', 'id')->where(function ($query) use ($jenisBoleh) {
+            if ($jenisBoleh === 'komponen') {
+                $query->where(function ($q) {
+                    $q->where('jenis', 'komponen')->orWhereNull('jenis');
+                });
+            } else {
+                $query->where('jenis', $jenisBoleh);
+            }
+        });
     }
 
     /** Bentuk data yang dibaca JavaScript, sama dengan $mappingsData di view. */

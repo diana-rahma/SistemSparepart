@@ -1,13 +1,13 @@
 # Sistem Katalog Sparepart
 
-Aplikasi web berbasis Laravel untuk mengelola data master sarana kereta api, komponen/part, diagram sparepart beserta mapping panah interaktif, rincian part bertingkat (`part` → `sub_part` → `komponen`), serta katalog sparepart publik lengkap dengan pengecekan stok.
+Aplikasi web berbasis Laravel untuk mengelola data master sarana kereta api, komponen/part, diagram sparepart beserta mapping panah interaktif, rincian part bertingkat (`komponen` → `sub_komponen` → `part`), serta katalog sparepart publik lengkap dengan pengecekan stok.
 
 ---
 
 ## Fitur Utama
 
 - **Master Data (Admin):** Kelola Kategori, Model, Tipe Kendaraan/Sarana, Parts, Stok, dan Pengguna.
-- **Hierarki Rincian Part:** Dukungan tingkat **Part** → **Sub part** → **Komponen** (komponen tidak memiliki rincian), dilengkapi proteksi perubahan jenis saat part sudah dipakai atau memiliki rincian/mapping.
+- **Hierarki Rincian Part:** Dukungan tingkat **Komponen** → **Sub komponen** → **Part** (tingkat terbawah `part` tidak memiliki rincian), dilengkapi proteksi perubahan jenis saat data sudah dipakai atau memiliki rincian/mapping.
 - **Diagram & Mapping Interaktif:** Unggah gambar/PDF diagram sparepart atau rincian part, lalu petakan nomor referensi, panah penanda, jumlah, dan unit.
 - **Import Excel Data Part:** Mendukung format `.xlsx`/`.xls` dengan validasi error per baris dan deteksi duplikat otomatis.
 - **Katalog Publik:** Pencarian dan filter sarana, tampilan diagram interaktif dengan sorotan panah/baris, navigasi rincian bertingkat dengan breadcrumb `trail` tersanitasi, serta cek stok komponen terpilih.

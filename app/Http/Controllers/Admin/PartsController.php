@@ -5,13 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Parts;
 use App\Models\Sparepart;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Exception as SpreadsheetException;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as SpreadsheetDate;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class PartsController extends Controller
 {
@@ -26,9 +33,9 @@ class PartsController extends Controller
                 return $query->where('nama_parts', 'like', "%{$search}%");
             })
             ->when($jenis === 'belum', fn ($query) => $query->whereNull('jenis'))
-            ->when($jenis === 'part', fn ($query) => $query->jenisPart())
-            ->when($jenis === 'sub_part', fn ($query) => $query->jenisSubPart())
             ->when($jenis === 'komponen', fn ($query) => $query->jenisKomponen())
+            ->when($jenis === 'sub_komponen', fn ($query) => $query->jenisSubKomponen())
+            ->when($jenis === 'part', fn ($query) => $query->jenisPart())
             ->oldest()
             ->paginate(10)
             ->withQueryString();
@@ -54,7 +61,7 @@ class PartsController extends Controller
         $validated = $request->validate([
             'nama_parts' => 'required|string|max:255',
             'kode_parts' => 'required|string|max:25|unique:parts,kode_parts',
-            'jenis'      => 'required|in:part,sub_part,komponen',
+            'jenis'      => 'required|in:komponen,sub_komponen,part',
             'deskripsi'  => 'nullable|string|max:255',
         ], [
             'nama_parts.required' => 'Nama part wajib diisi.',
@@ -81,9 +88,9 @@ class PartsController extends Controller
         ]);
 
         try {
-            $rows = IOFactory::load($validated['file']->getRealPath())
-                ->getActiveSheet()
-                ->toArray(null, true, true, false);
+            $spreadsheet = IOFactory::load($validated['file']->getRealPath());
+            $sheet = $spreadsheet->getActiveSheet();
+            $rows = $sheet->toArray(null, true, true, false);
         } catch (SpreadsheetException $exception) {
             report($exception);
 
@@ -100,100 +107,251 @@ class PartsController extends Controller
         $jenisColumn = array_search('jenis', $headers, true);
 
         if ($partNumberColumn === false || $partNameColumn === false) {
+            $spreadsheet->disconnectWorksheets();
+
             return redirect()->route('admin.parts.index')
                 ->withErrors(['file' => 'Header Excel wajib memuat kolom "Part Number" dan "Nama Part" pada baris pertama.']);
         }
 
+        $validJenisList = ['komponen', 'sub_komponen', 'part'];
         $importRows = [];
-        $seenPartNumbers = [];
-        $skippedDuplicates = 0;
+        $seenKeys = []; // key => nomor baris pertama di file
+        $skippedDuplicates = [];
+        $skippedInvalidJenis = [];
         $rowErrors = [];
 
         foreach ($rows as $index => $row) {
+            $rowNumber = $index + 2;
+
             if (collect($row)->every(fn ($value) => trim((string) $value) === '')) {
                 continue;
             }
 
+            $kode = $this->readCellAsCodeString($sheet, $partNumberColumn, $rowNumber);
+            $nama = trim((string) ($row[$partNameColumn] ?? ''));
             $rawJenis = $jenisColumn === false ? '' : trim((string) ($row[$jenisColumn] ?? ''));
-            $data = [
-                'kode_parts' => trim((string) ($row[$partNumberColumn] ?? '')),
-                'nama_parts' => trim((string) ($row[$partNameColumn] ?? '')),
-                'jenis' => $rawJenis === '' ? null : mb_strtolower($rawJenis),
-            ];
+            $normalizedJenis = $rawJenis === ''
+                ? 'komponen'
+                : preg_replace('/[\s\-]+/', '_', mb_strtolower($rawJenis));
 
-            $rowValidator = Validator::make($data, [
+            $basicValidator = Validator::make([
+                'kode_parts' => $kode,
+                'nama_parts' => $nama,
+            ], [
                 'kode_parts' => ['required', 'string', 'max:25'],
                 'nama_parts' => ['required', 'string', 'max:255'],
-                'jenis' => ['nullable', Rule::in(['part', 'sub_part', 'komponen'])],
             ], [
                 'kode_parts.required' => 'Part Number wajib diisi.',
                 'kode_parts.max' => 'Part Number maksimal 25 karakter.',
                 'nama_parts.required' => 'Nama Part wajib diisi.',
                 'nama_parts.max' => 'Nama Part maksimal 255 karakter.',
-                'jenis.in' => 'Nilai Jenis "'.$rawJenis.'" tidak valid. Gunakan: part, sub_part, atau komponen.',
             ]);
 
-            if ($rowValidator->fails()) {
-                $rowErrors[] = 'Baris '.($index + 2).': '.implode(' ', $rowValidator->errors()->all());
+            if ($basicValidator->fails()) {
+                $rowErrors[] = 'Baris '.$rowNumber.': '.implode(' ', $basicValidator->errors()->all());
 
                 continue;
             }
 
-            $partNumberKey = mb_strtolower($data['kode_parts']);
-            if (isset($seenPartNumbers[$partNumberKey])) {
-                $skippedDuplicates++;
+            if (! in_array($normalizedJenis, $validJenisList, true)) {
+                $skippedInvalidJenis[] = [
+                    'row' => $rowNumber,
+                    'kode' => $kode,
+                    'value' => $rawJenis,
+                    'reason' => 'Nilai jenis "'.$rawJenis.'" tidak valid. Gunakan: komponen, sub_komponen, atau part.',
+                ];
 
                 continue;
             }
 
-            $seenPartNumbers[$partNumberKey] = true;
-            $importRows[] = $data;
+            $key = $this->makePartImportKey($kode, $normalizedJenis);
+            if (isset($seenKeys[$key])) {
+                $skippedDuplicates[] = [
+                    'row' => $rowNumber,
+                    'kode' => $kode,
+                    'jenis' => $normalizedJenis,
+                    'reason' => "Duplikat dengan baris {$seenKeys[$key]} dalam file (jenis: {$normalizedJenis}).",
+                ];
+
+                continue;
+            }
+
+            $seenKeys[$key] = $rowNumber;
+            $importRows[] = [
+                'row' => $rowNumber,
+                'key' => $key,
+                'data' => [
+                    'kode_parts' => $kode,
+                    'nama_parts' => $nama,
+                    'jenis' => $normalizedJenis,
+                ],
+            ];
         }
+
+        $spreadsheet->disconnectWorksheets();
 
         if ($rowErrors !== []) {
             return redirect()->route('admin.parts.index')
                 ->withErrors(['file' => implode(' ', $rowErrors)]);
         }
 
-        if ($importRows === [] && $skippedDuplicates === 0) {
+        if ($importRows === [] && $skippedDuplicates === [] && $skippedInvalidJenis === []) {
             return redirect()->route('admin.parts.index')
                 ->withErrors(['file' => 'Tidak ada data Part yang dapat diimpor.']);
         }
 
-        [$importedCount, $skippedDuplicates] = DB::transaction(function () use ($importRows, $skippedDuplicates) {
-            $existingPartNumbers = [];
+        // Muat seluruh pasangan (kode_parts, jenis) yang sudah ada SEKALI sebelum memproses baris
+        $existingKeys = [];
+        foreach (DB::table('parts')->select(['kode_parts', 'jenis'])->get() as $existingPart) {
+            $existingKode = trim((string) ($existingPart->kode_parts ?? ''));
+            $existingJenis = ($existingPart->jenis === null || $existingPart->jenis === '')
+                ? 'komponen'
+                : (string) $existingPart->jenis;
 
-            foreach (array_chunk(array_column($importRows, 'kode_parts'), 500) as $partNumbers) {
-                $existingPartNumbers = array_merge(
-                    $existingPartNumbers,
-                    Parts::whereIn('kode_parts', $partNumbers)
-                        ->pluck('kode_parts')
-                        ->map(fn ($partNumber) => mb_strtolower(trim($partNumber)))
-                        ->all()
-                );
+            if ($existingKode !== '') {
+                $existingKeys[$this->makePartImportKey($existingKode, $existingJenis)] = true;
+            }
+        }
+
+        $importedCount = 0;
+
+        foreach ($importRows as $entry) {
+            $data = $entry['data'];
+            $key = $entry['key'];
+
+            if (isset($existingKeys[$key])) {
+                $skippedDuplicates[] = [
+                    'row' => $entry['row'],
+                    'kode' => $data['kode_parts'],
+                    'jenis' => $data['jenis'],
+                    'reason' => "Sudah ada di database (jenis: {$data['jenis']}).",
+                ];
+
+                continue;
             }
 
-            $existingPartNumbers = array_fill_keys($existingPartNumbers, true);
-            $importedCount = 0;
-
-            foreach ($importRows as $data) {
-                $partNumberKey = mb_strtolower($data['kode_parts']);
-                if (isset($existingPartNumbers[$partNumberKey])) {
-                    $skippedDuplicates++;
-
-                    continue;
+            try {
+                Parts::create($data);
+                $existingKeys[$key] = true;
+                $importedCount++;
+            } catch (UniqueConstraintViolationException $exception) {
+                $existingKeys[$key] = true;
+                $skippedDuplicates[] = [
+                    'row' => $entry['row'],
+                    'kode' => $data['kode_parts'],
+                    'jenis' => $data['jenis'],
+                    'reason' => "Sudah ada di database (jenis: {$data['jenis']}).",
+                ];
+            } catch (QueryException $exception) {
+                if (! $this->isUniqueConstraintViolation($exception)) {
+                    throw $exception;
                 }
 
-                Parts::create($data);
-                $existingPartNumbers[$partNumberKey] = true;
-                $importedCount++;
+                $existingKeys[$key] = true;
+                $skippedDuplicates[] = [
+                    'row' => $entry['row'],
+                    'kode' => $data['kode_parts'],
+                    'jenis' => $data['jenis'],
+                    'reason' => "Sudah ada di database (jenis: {$data['jenis']}).",
+                ];
             }
+        }
 
-            return [$importedCount, $skippedDuplicates];
-        });
+        usort($skippedDuplicates, fn ($a, $b) => $a['row'] <=> $b['row']);
+
+        $duplicateCount = count($skippedDuplicates);
+        $invalidJenisCount = count($skippedInvalidJenis);
+
+        $summaryParts = ["{$importedCount} berhasil ditambahkan"];
+        if ($duplicateCount > 0) {
+            $summaryParts[] = "{$duplicateCount} duplikat dilewati";
+        }
+        if ($invalidJenisCount > 0) {
+            $summaryParts[] = "{$invalidJenisCount} jenis tidak valid dilewati";
+        }
 
         return redirect()->route('admin.parts.index')
-            ->with('success', "Impor selesai: {$importedCount} Part ditambahkan, {$skippedDuplicates} baris duplikat dilewati.");
+            ->with('success', 'Impor selesai: '.implode(', ', $summaryParts).'.')
+            ->with('import_summary', [
+                'imported' => $importedCount,
+                'duplicates' => $skippedDuplicates,
+                'invalid_jenis' => $skippedInvalidJenis,
+            ]);
+    }
+
+    private function makePartImportKey(string $kode, string $jenis): string
+    {
+        return mb_strtolower(trim($kode))."\0".mb_strtolower(trim($jenis));
+    }
+
+    private function readCellAsCodeString(Worksheet $sheet, int $columnIndex, int $rowNumber): string
+    {
+        $coordinate = Coordinate::stringFromColumnIndex($columnIndex + 1).$rowNumber;
+        if (! $sheet->cellExists($coordinate)) {
+            return '';
+        }
+
+        $cell = $sheet->getCell($coordinate);
+        $dataType = $cell->getDataType();
+        $rawValue = $cell->getValue();
+
+        if ($rawValue === null) {
+            return '';
+        }
+
+        if ($dataType === DataType::TYPE_FORMULA) {
+            $calculated = $cell->getCalculatedValue();
+            if (is_int($calculated)) {
+                return (string) $calculated;
+            }
+            if (is_float($calculated)) {
+                return $this->formatNumericCode($calculated);
+            }
+
+            return trim((string) $calculated);
+        }
+
+        if ($dataType === DataType::TYPE_NUMERIC && ! SpreadsheetDate::isDateTime($cell)) {
+            $formatted = trim((string) $cell->getFormattedValue());
+            $formatCode = trim((string) $cell->getStyle()->getNumberFormat()->getFormatCode());
+
+            // Format General atau hasil notasi ilmiah (mis. 1.014060001E+9) diubah ke string angka biasa.
+            // Format angka khusus (mis. 00000) dipertahankan agar nol di depan tidak hilang.
+            if (
+                $formatCode === ''
+                || strcasecmp($formatCode, NumberFormat::FORMAT_GENERAL) === 0
+                || preg_match('/^-?\d+(?:\.\d+)?[eE][+-]?\d+$/', $formatted)
+            ) {
+                return $this->formatNumericCode($rawValue);
+            }
+
+            return $formatted;
+        }
+
+        return trim((string) $cell->getFormattedValue());
+    }
+
+    private function formatNumericCode(int|float|string $value): string
+    {
+        if (is_int($value)) {
+            return (string) $value;
+        }
+
+        $floatValue = (float) $value;
+        if (fmod($floatValue, 1.0) == 0.0) {
+            return sprintf('%.0f', $floatValue);
+        }
+
+        return rtrim(rtrim(sprintf('%.10F', $floatValue), '0'), '.');
+    }
+
+    private function isUniqueConstraintViolation(QueryException $exception): bool
+    {
+        $sqlState = (string) ($exception->errorInfo[0] ?? $exception->getCode());
+        $driverCode = (int) ($exception->errorInfo[1] ?? 0);
+
+        return in_array($sqlState, ['23000', '23505'], true)
+            || in_array($driverCode, [1062, 19], true);
     }
 
     /**
@@ -229,7 +387,7 @@ class PartsController extends Controller
                 'max:25',
                 Rule::unique('parts', 'kode_parts')->ignore($id),
             ],
-            'jenis'      => 'nullable|in:part,sub_part,komponen',
+            'jenis'      => 'nullable|in:komponen,sub_komponen,part',
             'deskripsi'  => 'nullable|string|max:255',
         ], [
             'nama_parts.required' => 'Nama part wajib diisi.',
@@ -283,7 +441,7 @@ class PartsController extends Controller
     public function updateRincian(Request $request, Parts $part)
     {
         $validated = $request->validate([
-            'jenis' => ['required', Rule::in(['part', 'sub_part', 'komponen'])],
+            'jenis' => ['required', Rule::in(['komponen', 'sub_komponen', 'part'])],
             'gambar' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
         ], [
             'jenis.required' => 'Jenis part wajib dipilih.',
@@ -305,9 +463,13 @@ class PartsController extends Controller
                     return $alasan;
                 }
 
+                if ($newJenis === 'part' && $request->hasFile('gambar')) {
+                    return 'Jenis Part adalah tingkat terbawah dan tidak dapat memiliki rincian atau gambar.';
+                }
+
                 $part->update(['jenis' => $newJenis]);
 
-                if ($newJenis !== 'komponen' && $request->hasFile('gambar')) {
+                if ($newJenis !== 'part' && $request->hasFile('gambar')) {
                     $rincian = Sparepart::firstOrCreate(
                         ['part_id' => $part->id],
                         ['nama_sparepart' => 'Rincian '.$part->nama_parts]
