@@ -20,6 +20,16 @@ class SparepartPart extends Model
         'unit_ac' => 'Unit AC',
         'modul' => 'Modul',
         'set' => 'Set',
+        'bogie' => 'Bogie',
+    ];
+
+    /**
+     * Kombinasi unit tambahan yang tidak mengikuti perkalian UNIT_DASAR × SATUAN_PER.
+     *
+     * @var array<int, array{unit: string, satuan_per: string, label: string}>
+     */
+    public const KOMBINASI_KHUSUS = [
+        ['unit' => 'car', 'satuan_per' => 'bogie', 'label' => 'Car/Bogie'],
     ];
 
     protected $table = 'sparepart_part';
@@ -39,10 +49,64 @@ class SparepartPart extends Model
         'satuan_per' => 'string',
     ];
 
+    /**
+     * Daftar opsi dropdown unit tunggal (nilai "unit" atau "unit|satuan_per").
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public static function unitOptions(): array
+    {
+        $options = [['value' => '', 'label' => '-- Tanpa unit --']];
+
+        foreach (self::UNIT_DASAR as $unitKey => $unitLabel) {
+            $options[] = ['value' => $unitKey, 'label' => $unitLabel];
+        }
+
+        foreach (self::UNIT_DASAR as $unitKey => $unitLabel) {
+            foreach (self::SATUAN_PER as $perKey => $perLabel) {
+                $options[] = ['value' => "{$unitKey}|{$perKey}", 'label' => "{$unitLabel}/{$perLabel}"];
+            }
+        }
+
+        foreach (self::KOMBINASI_KHUSUS as $combo) {
+            $options[] = [
+                'value' => "{$combo['unit']}|{$combo['satuan_per']}",
+                'label' => $combo['label'],
+            ];
+        }
+
+        return $options;
+    }
+
+    public static function isValidUnitCombo(?string $unit, ?string $satuanPer): bool
+    {
+        if ($unit === null || $unit === '') {
+            return $satuanPer === null || $satuanPer === '';
+        }
+
+        if (array_key_exists($unit, self::UNIT_DASAR)) {
+            return $satuanPer === null || $satuanPer === '' || array_key_exists($satuanPer, self::SATUAN_PER);
+        }
+
+        foreach (self::KOMBINASI_KHUSUS as $combo) {
+            if ($combo['unit'] === $unit && $combo['satuan_per'] === $satuanPer) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function getUnitLabelAttribute(): ?string
     {
         if ($this->unit === null || $this->unit === '') {
             return null;
+        }
+
+        foreach (self::KOMBINASI_KHUSUS as $combo) {
+            if ($combo['unit'] === $this->unit && $combo['satuan_per'] === $this->satuan_per) {
+                return $combo['label'];
+            }
         }
 
         $base = self::UNIT_DASAR[$this->unit] ?? strtoupper($this->unit);

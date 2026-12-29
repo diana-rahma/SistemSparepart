@@ -111,7 +111,7 @@ public function store(Request $request)
             'part_id'         => ['required', $this->partExistsRule($jenisBoleh)],
             'nomor_referensi' => 'required|string|max:50',
             'jumlah'          => 'nullable|integer|min:1',
-            'unit'            => ['nullable', 'required_with:satuan_per', Rule::in(array_keys(SparepartPart::UNIT_DASAR))],
+            'unit'            => ['nullable', 'required_with:satuan_per', $this->unitComboRule($request)],
             'satuan_per'      => ['nullable', Rule::in(array_keys(SparepartPart::SATUAN_PER))],
             'tip_x'  => 'required|numeric|between:0,100',
             'tip_y'  => 'required|numeric|between:0,100',
@@ -125,7 +125,7 @@ public function store(Request $request)
             'nomor_referensi.required' => 'Nomor referensi wajib diisi.',
             'jumlah.integer'           => 'Jumlah harus berupa bilangan bulat.',
             'jumlah.min'               => 'Jumlah minimal 1.',
-            'unit.required_with'       => 'Unit dasar (PCS/SET) wajib dipilih bila satuan per diisi.',
+            'unit.required_with'       => 'Unit dasar wajib dipilih bila satuan per diisi.',
             'unit.in'                  => 'Unit yang dipilih tidak valid.',
             'satuan_per.in'            => 'Satuan per yang dipilih tidak valid.',
             'tip_x.required'           => 'Panah dan kotak nomor belum lengkap.',
@@ -226,7 +226,7 @@ public function store(Request $request)
                     ->ignore($mapping->id),
             ],
             'jumlah'     => 'nullable|integer|min:1',
-            'unit'       => ['nullable', 'required_with:satuan_per', Rule::in(array_keys(SparepartPart::UNIT_DASAR))],
+            'unit'       => ['nullable', 'required_with:satuan_per', $this->unitComboRule($request)],
             'satuan_per' => ['nullable', Rule::in(array_keys(SparepartPart::SATUAN_PER))],
         ], [
             'part_id.required'         => 'Pilih part terlebih dahulu.',
@@ -237,7 +237,7 @@ public function store(Request $request)
             'nomor_referensi.unique'   => 'Nomor referensi tersebut sudah digunakan oleh mapping lain.',
             'jumlah.integer'           => 'Jumlah harus berupa bilangan bulat.',
             'jumlah.min'               => 'Jumlah minimal 1.',
-            'unit.required_with'       => 'Unit dasar (PCS/SET) wajib dipilih bila satuan per diisi.',
+            'unit.required_with'       => 'Unit dasar wajib dipilih bila satuan per diisi.',
             'unit.in'                  => 'Unit yang dipilih tidak valid.',
             'satuan_per.in'            => 'Satuan per yang dipilih tidak valid.',
         ]);
@@ -321,6 +321,18 @@ public function store(Request $request)
                 $query->where('jenis', $jenisBoleh);
             }
         });
+    }
+
+    private function unitComboRule(Request $request): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+            $unit = is_string($value) ? $value : null;
+            $satuanPer = is_string($request->input('satuan_per')) ? $request->input('satuan_per') : null;
+
+            if (! SparepartPart::isValidUnitCombo($unit, $satuanPer)) {
+                $fail('Unit yang dipilih tidak valid.');
+            }
+        };
     }
 
     private function normalizeMappingNullableInputs(Request $request): void

@@ -215,8 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const wrapper = $('imageWrapper');
   if (!wrapper) return;
 
-  const UNIT_DASAR = @json(\App\Models\SparepartPart::UNIT_DASAR);
-  const SATUAN_PER = @json(\App\Models\SparepartPart::SATUAN_PER);
+  const UNIT_OPTIONS = @json(\App\Models\SparepartPart::unitOptions());
 
   const URLS = {
     store: "{{ route('admin.spareparts.parts.store', $sparepart->id) }}",
@@ -248,17 +247,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   function populateUnitOptions() {
-    const select = $('fUnit');
-    const options = [{ value: '', label: '-- Tanpa unit --' }];
-    Object.entries(UNIT_DASAR).forEach(([uKey, uLabel]) => {
-      options.push({ value: uKey, label: uLabel });
-    });
-    Object.entries(UNIT_DASAR).forEach(([uKey, uLabel]) => {
-      Object.entries(SATUAN_PER).forEach(([sKey, sLabel]) => {
-        options.push({ value: `${uKey}|${sKey}`, label: `${uLabel}/${sLabel}` });
-      });
-    });
-    select.innerHTML = options.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+    $('fUnit').innerHTML = UNIT_OPTIONS
+      .map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`)
+      .join('');
   }
 
   let mappings = @json($mappingsData);
