@@ -26,6 +26,7 @@ class PartsController extends Controller
     {
         $search = $request->input('search');
         $jenis = $request->input('jenis');
+        $perPage = $this->resolvePerPage($request);
 
         $parts = Parts::with('rincian')
             ->withCount(['stok', 'sparepartParts'])
@@ -37,7 +38,7 @@ class PartsController extends Controller
             ->when($jenis === 'sub_komponen', fn ($query) => $query->jenisSubKomponen())
             ->when($jenis === 'part', fn ($query) => $query->jenisPart())
             ->oldest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         $belumDitentukanCount = Parts::whereNull('jenis')->count();

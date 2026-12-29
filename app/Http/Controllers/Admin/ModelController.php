@@ -11,6 +11,7 @@ class ModelController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $perPage = $this->resolvePerPage($request);
 
         $models = AppModel::withCount('tipeKendaraans')
             ->when($search, function ($query, $search) {
@@ -19,7 +20,7 @@ class ModelController extends Controller
                              ->orWhere('deskripsi', 'like', "%{$search}%");
             })
             ->oldest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.model.index', compact('models', 'search'));

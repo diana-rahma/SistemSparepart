@@ -16,6 +16,7 @@ class StokController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $perPage = $this->resolvePerPage($request);
 
         $stoks = Stok::with('part')
             ->when($search, function ($query, $search) {
@@ -25,7 +26,7 @@ class StokController extends Controller
                 });
             })
             ->oldest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.stocks.index', compact('stoks', 'search'));

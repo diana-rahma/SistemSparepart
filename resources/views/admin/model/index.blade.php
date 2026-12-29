@@ -50,7 +50,8 @@
         </div>
         
         <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-          <form action="{{ route('admin.model.index') }}" method="GET" class="d-flex flex-wrap gap-2">
+          <form action="{{ route('admin.model.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2">
+            @include('admin.partials.per_page')
             <div class="input-group input-group-sm" style="width: 220px;">
               <input type="text" name="search" class="form-control" placeholder="Cari model..." value="{{ request('search') }}">
               <button class="btn btn-outline-secondary" type="submit">

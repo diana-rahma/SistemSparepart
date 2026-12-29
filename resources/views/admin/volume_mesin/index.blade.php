@@ -50,7 +50,8 @@
         </div>
         
         <div class="d-flex align-items-center gap-2">
-          <form action="{{ route('admin.volume_mesin.index') }}" method="GET" class="d-flex gap-2">
+          <form action="{{ route('admin.volume_mesin.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2">
+            @include('admin.partials.per_page')
             <div class="input-group input-group-sm" style="width: 220px;">
               <input type="text" name="search" class="form-control" placeholder="Cari volume mesin..." value="{{ request('search') }}">
               <button class="btn btn-outline-secondary" type="submit">

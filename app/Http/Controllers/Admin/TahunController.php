@@ -14,12 +14,13 @@ class TahunController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $perPage = $this->resolvePerPage($request);
 
         $tahuns = Tahun::when($search, function ($query, $search) {
                 return $query->where('tahun', 'like', "%{$search}%");
             })
             ->latest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.tahun.index', compact('tahuns', 'search'));

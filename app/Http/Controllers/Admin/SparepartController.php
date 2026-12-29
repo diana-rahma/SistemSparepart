@@ -18,6 +18,7 @@ class SparepartController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $perPage = $this->resolvePerPage($request);
 
         $spareparts = Sparepart::utama()
             ->withCount(['sparepartParts', 'tipeKendaraans'])
@@ -25,7 +26,7 @@ class SparepartController extends Controller
                 return $query->where('nama_sparepart', 'like', "%{$search}%");
             })
             ->oldest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.spareparts.index', compact('spareparts', 'search'));

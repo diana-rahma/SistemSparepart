@@ -14,6 +14,7 @@ class KategoriController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $perPage = $this->resolvePerPage($request);
 
         $kategoris = Kategori::withCount(['models', 'tipeKendaraans'])
             ->when($search, function ($query, $search) {
@@ -22,7 +23,7 @@ class KategoriController extends Controller
                              ->orWhere('deskripsi', 'like', "%{$search}%");
             })
             ->oldest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.kategori.index', compact('kategoris', 'search'));

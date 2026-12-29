@@ -16,6 +16,7 @@ class TipeKendaraanController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $perPage = $this->resolvePerPage($request);
 
         $tipeKendaraans = TipeKendaraan::withCount('spareparts')
             ->when($search, function ($query, $search) {
@@ -27,7 +28,7 @@ class TipeKendaraanController extends Controller
                     ->orWhere('kode_tipe_kendaraan', 'like', "%{$search}%");
             })
             ->oldest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.tipe_kendaraan.index', compact('tipeKendaraans', 'search'));

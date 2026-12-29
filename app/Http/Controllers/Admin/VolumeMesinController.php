@@ -14,13 +14,14 @@ class VolumeMesinController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $perPage = $this->resolvePerPage($request);
 
         $volumes = VolumeMesin::when($search, function ($query, $search) {
                 return $query->where('volume', 'like', "%{$search}%")
                              ->orWhere('kode', 'like', "%{$search}%");
             })
             ->latest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.volume_mesin.index', compact('volumes', 'search'));

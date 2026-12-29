@@ -10,12 +10,13 @@ class UserController extends Controller
 {
     public function index (Request $request){
         $search = $request->input('search');
+        $perPage = $this->resolvePerPage($request);
 
         $users = User::when($search, function ($query, $search) {
                 return $query->where('name', 'like', "%{$search}%");
             })
             ->oldest()
-            ->paginate(10)
+            ->paginate($perPage)
             ->withQueryString();
 
         return view('admin.data_pengguna.index', compact('users', 'search'));

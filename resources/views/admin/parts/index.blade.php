@@ -97,7 +97,8 @@
         </div>
         
         <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-          <form action="{{ route('admin.parts.index') }}" method="GET" class="d-flex flex-wrap gap-2">
+          <form action="{{ route('admin.parts.index') }}" method="GET" class="d-flex flex-wrap align-items-center gap-2">
+            @include('admin.partials.per_page')
             <select name="jenis" class="form-select form-select-sm" style="width: 210px;" onchange="this.form.submit()" aria-label="Filter Jenis">
               <option value="">Semua Jenis</option>
               <option value="belum" @selected($jenis === 'belum')>Belum ditentukan ({{ $belumDitentukanCount }})</option>
