@@ -14,13 +14,20 @@ class SparepartPart extends Model
 
     public const SATUAN_PER = [
         'kereta' => 'Kereta',
-        'car' => 'Car',
         'box' => 'Box',
         'unit' => 'Unit',
-        'unit_ac' => 'Unit AC',
         'modul' => 'Modul',
         'set' => 'Set',
         'bogie' => 'Bogie',
+    ];
+
+    /**
+     * Kombinasi UNIT_DASAR × SATUAN_PER yang tidak diizinkan.
+     *
+     * @var array<int, array{unit: string, satuan_per: string}>
+     */
+    public const KOMBINASI_DIKECUALIKAN = [
+        ['unit' => 'set', 'satuan_per' => 'set'],
     ];
 
     /**
@@ -64,6 +71,10 @@ class SparepartPart extends Model
 
         foreach (self::UNIT_DASAR as $unitKey => $unitLabel) {
             foreach (self::SATUAN_PER as $perKey => $perLabel) {
+                if (self::isExcludedUnitCombo($unitKey, $perKey)) {
+                    continue;
+                }
+
                 $options[] = ['value' => "{$unitKey}|{$perKey}", 'label' => "{$unitLabel}/{$perLabel}"];
             }
         }
@@ -85,11 +96,27 @@ class SparepartPart extends Model
         }
 
         if (array_key_exists($unit, self::UNIT_DASAR)) {
-            return $satuanPer === null || $satuanPer === '' || array_key_exists($satuanPer, self::SATUAN_PER);
+            if ($satuanPer === null || $satuanPer === '') {
+                return true;
+            }
+
+            return array_key_exists($satuanPer, self::SATUAN_PER)
+                && ! self::isExcludedUnitCombo($unit, $satuanPer);
         }
 
         foreach (self::KOMBINASI_KHUSUS as $combo) {
             if ($combo['unit'] === $unit && $combo['satuan_per'] === $satuanPer) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function isExcludedUnitCombo(string $unit, string $satuanPer): bool
+    {
+        foreach (self::KOMBINASI_DIKECUALIKAN as $excluded) {
+            if ($excluded['unit'] === $unit && $excluded['satuan_per'] === $satuanPer) {
                 return true;
             }
         }
