@@ -135,28 +135,20 @@
                     <option value="{{ $part->id }}">{{ $part->kode_parts ?? $part->kode_part ?? '-' }} - {{ $part->nama_parts ?? $part->nama_part ?? '-' }}</option>
                   @endforeach
                 </select>
-                <div class="form-text d-none" id="partExistsNote">Part ini sudah ter-mapping. Nomor referensi dan unit mengikuti mapping yang ada, jumlah boleh diubah.</div>
+                <div class="form-text d-none" id="partExistsNote">Part ini sudah ter-mapping. Nomor referensi dikunci, unit dikunci bila sudah terisi, jumlah boleh diubah.</div>
               </div>
               <div class="row g-2 mb-3">
                 <div class="col-12 col-sm-4">
                   <label for="fRef" class="form-label small fw-bold">Nomor Referensi <span class="text-danger">*</span></label>
                   <input type="text" id="fRef" class="form-control form-control-sm" placeholder="1, 2, 3A" required autocomplete="off">
                 </div>
-                <div class="col-6 col-sm-4">
-                  <label for="fJumlah" class="form-label small fw-bold">Jumlah <span class="text-danger">*</span></label>
-                  <input type="number" id="fJumlah" class="form-control form-control-sm" value="1" min="1" required>
+                <div class="col-6 col-sm-3">
+                  <label for="fJumlah" class="form-label small fw-bold">Jumlah</label>
+                  <input type="number" id="fJumlah" class="form-control form-control-sm" min="1" placeholder="Kosong">
                 </div>
-                <div class="col-6 col-sm-4">
-                  <label for="fUnit" class="form-label small fw-bold">Unit <span class="text-danger">*</span></label>
-                  <select id="fUnit" class="form-select form-select-sm" required>
-                    <option value="">-- Pilih --</option>
-                    <option value="pcs/bogie">Pcs/Bogie</option>
-                    <option value="set/bogie">Set/Bogie</option>
-                    <option value="pcs/cart">Pcs/Cart</option>
-                    <option value="set/cart">Set/Cart</option>
-                    <option value="pcs">Pcs</option>
-                    <option value="set">Set</option>
-                  </select>
+                <div class="col-6 col-sm-5">
+                  <label for="fUnit" class="form-label small fw-bold">Unit</label>
+                  <select id="fUnit" class="form-select form-select-sm"></select>
                 </div>
               </div>
               <div class="d-flex flex-wrap justify-content-end gap-2">
@@ -180,8 +172,7 @@
                     <th style="width:45px" class="text-center">Ref</th>
                     <th style="width:140px">Part Number</th>
                     <th>Nama Part</th>
-                    <th style="width:60px" class="text-center">Jumlah</th>
-                    <th style="width:60px" class="text-center">Unit</th>
+                    <th style="width:120px" class="text-center">Jumlah / Unit</th>
                     <th style="width:75px" class="text-center">Aksi</th>
                   </tr>
                 </thead>
@@ -202,8 +193,10 @@
     'id' => $sp->id,
     'part_id' => $sp->part_id,
     'nomor_referensi' => (string) $sp->nomor_referensi,
-    'jumlah' => (int) ($sp->jumlah ?? 1),
-    'unit' => $sp->unit ?? 'pcs',
+    'jumlah' => $sp->jumlah !== null ? (int) $sp->jumlah : null,
+    'unit' => $sp->unit,
+    'satuan_per' => $sp->satuan_per,
+    'unit_label' => $sp->unit_label,
     'part_kode' => $sp->part?->kode_parts ?? $sp->part?->kode_part ?? '-',
     'part_nama' => $sp->part?->nama_parts ?? $sp->part?->nama_part ?? '-',
     'penanda' => $sp->penanda->map(fn($p) => [
@@ -222,6 +215,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const wrapper = $('imageWrapper');
   if (!wrapper) return;
 
+  const UNIT_DASAR = @json(\App\Models\SparepartPart::UNIT_DASAR);
+  const SATUAN_PER = @json(\App\Models\SparepartPart::SATUAN_PER);
+
   const URLS = {
     store: "{{ route('admin.spareparts.parts.store', $sparepart->id) }}",
     parts: "{{ url('/admin/spareparts/' . $sparepart->id . '/parts') }}",
@@ -232,6 +228,38 @@ document.addEventListener('DOMContentLoaded', () => {
   const FILE_URL = @json($sparepart->gambar_url);
   const BOX_PCT = 4.8;        // lebar kotak nomor (% lebar gambar), tinggi mengikuti (persegi)
   const MIN_ARROW_PX = 20;    // panah lebih pendek dari ini dianggap klik biasa
+
+  const encodeUnitValue = (unit, satuanPer) => {
+    if (!unit) return '';
+    return satuanPer ? `${unit}|${satuanPer}` : unit;
+  };
+  const decodeUnitValue = raw => {
+    if (!raw) return { unit: null, satuan_per: null };
+    const [unit, satuanPer] = raw.split('|');
+    return { unit: unit || null, satuan_per: satuanPer || null };
+  };
+  const formatJumlahUnit = (jumlah, unitLabel) => {
+    const hasJumlah = jumlah !== null && jumlah !== undefined && jumlah !== '';
+    const hasUnit = !!unitLabel;
+    if (hasJumlah && hasUnit) return `${jumlah} ${unitLabel}`;
+    if (hasJumlah) return String(jumlah);
+    if (hasUnit) return unitLabel;
+    return '-';
+  };
+
+  function populateUnitOptions() {
+    const select = $('fUnit');
+    const options = [{ value: '', label: '-- Tanpa unit --' }];
+    Object.entries(UNIT_DASAR).forEach(([uKey, uLabel]) => {
+      options.push({ value: uKey, label: uLabel });
+    });
+    Object.entries(UNIT_DASAR).forEach(([uKey, uLabel]) => {
+      Object.entries(SATUAN_PER).forEach(([sKey, sLabel]) => {
+        options.push({ value: `${uKey}|${sKey}`, label: `${uLabel}/${sLabel}` });
+      });
+    });
+    select.innerHTML = options.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+  }
 
   let mappings = @json($mappingsData);
   let state = 'idle';         // idle -> drawing-arrow -> placing-number -> form | edit
@@ -244,6 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnTambah = $('btnTambah'), btnSimpan = $('btnSimpanArea');
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  populateUnitOptions();
   const HINTS = {
     'drawing-arrow': '<b>Langkah 1 dari 2.</b> Tekan dan seret dari lokasi part menuju area kosong. Ujung panah mengarah ke part.',
     'placing-number': '<b>Langkah 2 dari 2.</b> Klik lokasi kotak nomor, sebaiknya dekat pangkal panah.',
@@ -308,8 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td class="text-center fw-bold text-primary">${ref}</td>
         <td class="font-monospace small fw-bold text-dark">${esc(m.part_kode)}</td>
         <td class="small text-secondary">${esc(m.part_nama)}</td>
-        <td class="text-center fw-semibold">${m.jumlah}</td>
-        <td class="text-center small text-uppercase">${esc(m.unit)}</td>
+        <td class="text-center small fw-semibold">${esc(formatJumlahUnit(m.jumlah, m.unit_label))}</td>
         <td class="text-center text-nowrap">
           <button type="button" class="btn btn-outline-warning btn-sm p-1 py-0 me-1 btn-edit-mapping" title="Edit mapping"><i class="bi bi-pencil"></i></button>
           <button type="button" class="btn btn-outline-danger btn-sm p-1 py-0 btn-delete-mapping" title="Hapus mapping"><i class="bi bi-trash"></i></button>
@@ -323,7 +351,7 @@ document.addEventListener('DOMContentLoaded', () => {
     gSaved.innerHTML = arrows;
     $('partCountBadge').textContent = mappings.length + ' Part';
     if (!mappings.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted small">Belum ada part yang ter-mapping.<br>Tekan "Tambah Mapping" lalu gambar panah ke part.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted small">Belum ada part yang ter-mapping.<br>Tekan "Tambah Mapping" lalu gambar panah ke part.</td></tr>';
     }
     applyHighlight(false);
     drawDraft();
@@ -378,8 +406,8 @@ document.addEventListener('DOMContentLoaded', () => {
     lockExisting(null);
     $('fPartId').value = String(m.part_id);
     $('fRef').value = m.nomor_referensi;
-    $('fJumlah').value = m.jumlah;
-    $('fUnit').value = m.unit;
+    $('fJumlah').value = m.jumlah !== null && m.jumlah !== undefined ? m.jumlah : '';
+    $('fUnit').value = encodeUnitValue(m.unit, m.satuan_per);
     syncFormChrome(true);
     setState('edit');
   }
@@ -440,17 +468,22 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && state !== 'idle') cancelDraft(); });
   $('fRef').addEventListener('input', () => { if (previewBox) previewBox.textContent = $('fRef').value.trim() || '?'; });
 
-  // Part yang sudah ter-mapping: nomor referensi & jumlah dikunci agar konsisten
+  // Part yang sudah ter-mapping: nomor referensi dikunci; unit dikunci hanya bila sudah terisi
   function lockExisting(m) {
-    $('fRef').readOnly = $('fUnit').disabled = !!m;   // jumlah tetap bisa diubah
+    $('fRef').readOnly = !!m;
+    $('fUnit').disabled = !!(m && m.unit);
     $('partExistsNote').classList.toggle('d-none', !m);
-    if (m) { $('fRef').value = m.nomor_referensi; $('fJumlah').value = m.jumlah; $('fUnit').value = m.unit; }
+    if (m) {
+      $('fRef').value = m.nomor_referensi;
+      $('fJumlah').value = m.jumlah !== null && m.jumlah !== undefined ? m.jumlah : '';
+      $('fUnit').value = encodeUnitValue(m.unit, m.satuan_per);
+    }
     if (previewBox) previewBox.textContent = $('fRef').value.trim() || '?';
   }
   $('fPartId').addEventListener('change', e => {
     if (state === 'edit') return;
     const m = mappings.find(x => String(x.part_id) === e.target.value);
-    if (!m) { $('fRef').value = ''; $('fJumlah').value = 1; $('fUnit').value = ''; }
+    if (!m) { $('fRef').value = ''; $('fJumlah').value = ''; $('fUnit').value = ''; }
     lockExisting(m || null);
   });
 
@@ -482,15 +515,20 @@ document.addEventListener('DOMContentLoaded', () => {
     btnSimpan.disabled = true;
     btnSimpan.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Menyimpan...';
 
+    const rawJumlah = $('fJumlah').value.trim();
+    const jumlahVal = rawJumlah === '' ? null : rawJumlah;
+    const { unit: unitVal, satuan_per: satuanPerVal } = decodeUnitValue($('fUnit').value);
+
     const request = isEdit
       ? call(`${URLS.parts}/${editingId}`, 'PUT', {
           part_id: $('fPartId').value,
           nomor_referensi: ref,
-          jumlah: $('fJumlah').value,
-          unit: $('fUnit').value,
+          jumlah: jumlahVal,
+          unit: unitVal,
+          satuan_per: satuanPerVal,
         })
       : call(URLS.store, 'POST', {
-          part_id: $('fPartId').value, nomor_referensi: ref, jumlah: $('fJumlah').value, unit: $('fUnit').value,
+          part_id: $('fPartId').value, nomor_referensi: ref, jumlah: jumlahVal, unit: unitVal, satuan_per: satuanPerVal,
           tip_x: draft.tip_x, tip_y: draft.tip_y, tail_x: draft.tail_x, tail_y: draft.tail_y,
           box_x: draft.box_x, box_y: draft.box_y,
         });

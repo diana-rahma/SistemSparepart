@@ -7,6 +7,21 @@ use Illuminate\Database\Eloquent\Model;
 
 class SparepartPart extends Model
 {
+    public const UNIT_DASAR = [
+        'pcs' => 'PCS',
+        'set' => 'SET',
+    ];
+
+    public const SATUAN_PER = [
+        'kereta' => 'Kereta',
+        'car' => 'Car',
+        'box' => 'Box',
+        'unit' => 'Unit',
+        'unit_ac' => 'Unit AC',
+        'modul' => 'Modul',
+        'set' => 'Set',
+    ];
+
     protected $table = 'sparepart_part';
 
     protected $fillable = [
@@ -14,13 +29,32 @@ class SparepartPart extends Model
         'part_id',
         'nomor_referensi',
         'jumlah',
-        'unit' ,
+        'unit',
+        'satuan_per',
     ];
 
     protected $casts = [
         'jumlah' => 'integer',
         'unit' => 'string',
+        'satuan_per' => 'string',
     ];
+
+    public function getUnitLabelAttribute(): ?string
+    {
+        if ($this->unit === null || $this->unit === '') {
+            return null;
+        }
+
+        $base = self::UNIT_DASAR[$this->unit] ?? strtoupper($this->unit);
+
+        if ($this->satuan_per !== null && $this->satuan_per !== '') {
+            $per = self::SATUAN_PER[$this->satuan_per] ?? $this->satuan_per;
+
+            return "{$base}/{$per}";
+        }
+
+        return $base;
+    }
 
     public function sparepart()
     {

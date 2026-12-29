@@ -104,11 +104,14 @@ public function store(Request $request)
             ], 422);
         }
 
+        $this->normalizeMappingNullableInputs($request);
+
         $validated = $request->validate([
             'part_id'         => ['required', $this->partExistsRule($jenisBoleh)],
             'nomor_referensi' => 'required|string|max:50',
-            'jumlah'          => 'required|integer|min:1',
-            'unit'            => 'required|in:pcs/bogie,set/bogie,pcs/cart,set/cart,set,pcs',
+            'jumlah'          => 'nullable|integer|min:1',
+            'unit'            => ['nullable', 'required_with:satuan_per', Rule::in(array_keys(SparepartPart::UNIT_DASAR))],
+            'satuan_per'      => ['nullable', Rule::in(array_keys(SparepartPart::SATUAN_PER))],
             'tip_x'  => 'required|numeric|between:0,100',
             'tip_y'  => 'required|numeric|between:0,100',
             'tail_x' => 'required|numeric|between:0,100',
@@ -119,25 +122,43 @@ public function store(Request $request)
             'part_id.required'         => 'Pilih part terlebih dahulu.',
             'part_id.exists'           => 'Part yang dipilih tidak sesuai tingkat sparepart ini.',
             'nomor_referensi.required' => 'Nomor referensi wajib diisi.',
-            'jumlah.required'          => 'Jumlah wajib diisi.',
-            'unit.required'            => 'Unit wajib dipilih.',
+            'jumlah.integer'           => 'Jumlah harus berupa bilangan bulat.',
+            'jumlah.min'               => 'Jumlah minimal 1.',
+            'unit.required_with'       => 'Unit dasar (PCS/SET) wajib dipilih bila satuan per diisi.',
             'unit.in'                  => 'Unit yang dipilih tidak valid.',
+            'satuan_per.in'            => 'Satuan per yang dipilih tidak valid.',
             'tip_x.required'           => 'Panah dan kotak nomor belum lengkap.',
         ]);
 
-        $mapping = DB::transaction(function () use ($sparepart, $validated) {
+        $jumlah = array_key_exists('jumlah', $validated) && $validated['jumlah'] !== null
+            ? (int) $validated['jumlah']
+            : null;
+        $unit = $validated['unit'] ?? null;
+        $satuanPer = $validated['satuan_per'] ?? null;
+
+        $mapping = DB::transaction(function () use ($sparepart, $validated, $jumlah, $unit, $satuanPer) {
             $mapping = SparepartPart::firstOrCreate(
                 ['sparepart_id' => $sparepart->id, 'part_id' => $validated['part_id']],
                 [
                     'nomor_referensi' => trim($validated['nomor_referensi']),
-                    'jumlah'          => (int) $validated['jumlah'],
-                    'unit'            => $validated['unit'],
+                    'jumlah'          => $jumlah,
+                    'unit'            => $unit,
+                    'satuan_per'      => $satuanPer,
                 ]
             );
 
-            // Part sudah ada: nomor & unit dipertahankan, jumlah mengikuti input terbaru
+            // Part sudah ada: jumlah diperbarui; unit dan satuan_per hanya diisi bila masih kosong
             if (!$mapping->wasRecentlyCreated) {
-                $mapping->update(['jumlah' => (int) $validated['jumlah']]);
+                $updates = ['jumlah' => $jumlah];
+
+                if (blank($mapping->unit) && filled($unit)) {
+                    $updates['unit'] = $unit;
+                    $updates['satuan_per'] = $satuanPer;
+                } elseif (blank($mapping->satuan_per) && filled($satuanPer)) {
+                    $updates['satuan_per'] = $satuanPer;
+                }
+
+                $mapping->update($updates);
             }
 
             $mapping->penanda()->create(
@@ -148,12 +169,13 @@ public function store(Request $request)
         });
 
         $mapping->load('part', 'penanda');
+        $jumlahMessage = $mapping->jumlah !== null ? ", jumlah menjadi {$mapping->jumlah}" : '';
 
         return response()->json([
             'success' => true,
             'message' => $mapping->wasRecentlyCreated
                 ? "Mapping nomor referensi {$mapping->nomor_referensi} berhasil ditambahkan!"
-                : "Panah baru ditambahkan ke nomor referensi {$mapping->nomor_referensi}, jumlah menjadi {$mapping->jumlah}.",
+                : "Panah baru ditambahkan ke nomor referensi {$mapping->nomor_referensi}{$jumlahMessage}.",
             'data' => $this->mappingPayload($mapping),
         ]);
     }
@@ -184,6 +206,8 @@ public function store(Request $request)
             $request->merge(['nomor_referensi' => trim($request->input('nomor_referensi'))]);
         }
 
+        $this->normalizeMappingNullableInputs($request);
+
         $validated = $request->validate([
             'part_id' => [
                 'required',
@@ -200,8 +224,9 @@ public function store(Request $request)
                     ->where('sparepart_id', $sparepart->id)
                     ->ignore($mapping->id),
             ],
-            'jumlah' => 'required|integer|min:1',
-            'unit'   => 'required|in:pcs/bogie,set/bogie,pcs/cart,set/cart,set,pcs',
+            'jumlah'     => 'nullable|integer|min:1',
+            'unit'       => ['nullable', 'required_with:satuan_per', Rule::in(array_keys(SparepartPart::UNIT_DASAR))],
+            'satuan_per' => ['nullable', Rule::in(array_keys(SparepartPart::SATUAN_PER))],
         ], [
             'part_id.required'         => 'Pilih part terlebih dahulu.',
             'part_id.exists'           => 'Part yang dipilih tidak sesuai tingkat sparepart ini.',
@@ -209,19 +234,24 @@ public function store(Request $request)
             'nomor_referensi.required' => 'Nomor referensi wajib diisi.',
             'nomor_referensi.max'      => 'Nomor referensi maksimal 50 karakter.',
             'nomor_referensi.unique'   => 'Nomor referensi tersebut sudah digunakan oleh mapping lain.',
-            'jumlah.required'          => 'Jumlah wajib diisi.',
             'jumlah.integer'           => 'Jumlah harus berupa bilangan bulat.',
             'jumlah.min'               => 'Jumlah minimal 1.',
-            'unit.required'            => 'Unit wajib dipilih.',
+            'unit.required_with'       => 'Unit dasar (PCS/SET) wajib dipilih bila satuan per diisi.',
             'unit.in'                  => 'Unit yang dipilih tidak valid.',
+            'satuan_per.in'            => 'Satuan per yang dipilih tidak valid.',
         ]);
 
-        DB::transaction(function () use ($mapping, $validated) {
+        $jumlah = array_key_exists('jumlah', $validated) && $validated['jumlah'] !== null
+            ? (int) $validated['jumlah']
+            : null;
+
+        DB::transaction(function () use ($mapping, $validated, $jumlah) {
             $mapping->update([
                 'part_id'         => $validated['part_id'],
                 'nomor_referensi' => $validated['nomor_referensi'],
-                'jumlah'          => (int) $validated['jumlah'],
-                'unit'            => $validated['unit'],
+                'jumlah'          => $jumlah,
+                'unit'            => $validated['unit'] ?? null,
+                'satuan_per'      => $validated['satuan_per'] ?? null,
             ]);
         });
 
@@ -292,6 +322,15 @@ public function store(Request $request)
         });
     }
 
+    private function normalizeMappingNullableInputs(Request $request): void
+    {
+        foreach (['jumlah', 'unit', 'satuan_per'] as $field) {
+            if ($request->has($field) && is_string($request->input($field)) && trim($request->input($field)) === '') {
+                $request->merge([$field => null]);
+            }
+        }
+    }
+
     /** Bentuk data yang dibaca JavaScript, sama dengan $mappingsData di view. */
     private function mappingPayload(SparepartPart $m): array
     {
@@ -299,8 +338,10 @@ public function store(Request $request)
             'id'              => $m->id,
             'part_id'         => $m->part_id,
             'nomor_referensi' => (string) $m->nomor_referensi,
-            'jumlah'          => (int) $m->jumlah,
-            'unit'            => $m->unit ?? 'pcs',
+            'jumlah'          => $m->jumlah !== null ? (int) $m->jumlah : null,
+            'unit'            => $m->unit,
+            'satuan_per'      => $m->satuan_per,
+            'unit_label'      => $m->unit_label,
             'part_kode'       => $m->part?->kode_parts ?? $m->part?->kode_part ?? '-',
             'part_nama'       => $m->part?->nama_parts ?? $m->part?->nama_part ?? '-',
             'penanda'         => $m->penanda->map(fn ($p) => [

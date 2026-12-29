@@ -299,16 +299,23 @@
                     <th style="width: 50px;" class="text-center">Ref</th>
                     <th style="width: 130px;">Part Number</th>
                     <th>Nama Part</th>
-                    <th style="width: 55px;" class="text-center">Jumlah</th>
-                    <th style="width: 55px;" class="text-center">Unit</th>
+                    <th style="width: 120px;" class="text-center">Jumlah / Unit</th>
                   </tr>
                 </thead>
                 <tbody>
                   @forelse($groupedParts as $ref => $items)
                     @php
                       $firstItem = $items->first();
-                      $totalJumlah = $items->sum('jumlah');
-                      $unit = $firstItem->unit ?? 'pcs';
+                      $nonNullJumlah = $items->pluck('jumlah')->filter(fn ($v) => $v !== null);
+                      $totalJumlah = $nonNullJumlah->isNotEmpty() ? (int) $nonNullJumlah->sum() : null;
+                      $unitLabel = $firstItem->unit_label;
+                      $jumlahUnitText = trim(implode(' ', array_filter([
+                        $totalJumlah !== null ? (string) $totalJumlah : null,
+                        $unitLabel,
+                      ], fn ($v) => $v !== null && $v !== '')));
+                      if ($jumlahUnitText === '') {
+                        $jumlahUnitText = '-';
+                      }
                       $partKode = $firstItem->part ? ($firstItem->part->kode_parts ?? $firstItem->part->kode_part) : '-';
                       $partNama = $firstItem->part ? ($firstItem->part->nama_parts ?? $firstItem->part->nama_part) : '-';
                       $stokTersedia = $firstItem->part && $firstItem->part->stok ? (int) $firstItem->part->stok->jumlah : 0;
@@ -324,7 +331,7 @@
                                data-ref="{{ trim($ref) }}" 
                                data-kode="{{ $partKode }}" 
                                data-nama="{{ $partNama }}" 
-                               data-jml="{{ $totalJumlah }}" 
+                               data-jml="{{ $totalJumlah !== null ? $totalJumlah : '' }}" 
                                data-stok="{{ $stokTersedia }}">
                       </td>
                       <td class="text-center fw-bold text-primary fs-6">{{ $ref }}</td>
@@ -341,12 +348,11 @@
                           </div>
                         @endif
                       </td>
-                      <td class="text-center fw-bold">{{ $totalJumlah }}</td>
-                      <td class="text-center text-uppercase small">{{ $unit }}</td>
+                      <td class="text-center fw-semibold small">{{ $jumlahUnitText }}</td>
                     </tr>
                   @empty
                     <tr>
-                      <td colspan="6" class="text-center text-muted py-4">
+                      <td colspan="5" class="text-center text-muted py-4">
                         Belum ada part yang ter-mapping pada sparepart ini.
                       </td>
                     </tr>
@@ -424,7 +430,8 @@
   $mappingsData = $sparepart->sparepartParts->map(fn ($sp) => [
     'id'              => $sp->id,
     'nomor_referensi' => trim((string) $sp->nomor_referensi),
-    'jumlah'          => (int) ($sp->jumlah ?? 1),
+    'jumlah'          => $sp->jumlah !== null ? (int) $sp->jumlah : null,
+    'unit_label'      => $sp->unit_label,
     'pos_x'           => $sp->pos_x !== null ? (float) $sp->pos_x : null,
     'pos_y'           => $sp->pos_y !== null ? (float) $sp->pos_y : null,
     'lebar'           => $sp->lebar !== null ? (float) $sp->lebar : 4.8,
@@ -684,11 +691,14 @@
           const ref = cb.dataset.ref;
           const kode = cb.dataset.kode;
           const nama = cb.dataset.nama;
-          const jmlDibutuhkan = parseInt(cb.dataset.jml) || 0;
-          const stokTersedia = parseInt(cb.dataset.stok) || 0;
+          const rawJml = cb.dataset.jml;
+          const jmlDibutuhkan = rawJml === '' || rawJml === undefined ? null : parseInt(rawJml, 10);
+          const stokTersedia = parseInt(cb.dataset.stok, 10) || 0;
 
           let statusBadge = '';
-          if (stokTersedia >= jmlDibutuhkan) {
+          if (jmlDibutuhkan === null || Number.isNaN(jmlDibutuhkan)) {
+            statusBadge = `<span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1"><i class="bi bi-dash-circle me-1"></i>Jumlah Belum Diisi</span>`;
+          } else if (stokTersedia >= jmlDibutuhkan) {
             statusBadge = `<span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check-circle me-1"></i>Tersedia</span>`;
           } else if (stokTersedia > 0) {
             statusBadge = `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1"><i class="bi bi-exclamation-triangle me-1"></i>Stok Kurang</span>`;
@@ -699,12 +709,16 @@
           }
 
           const tr = document.createElement('tr');
+          const jmlText = jmlDibutuhkan === null || Number.isNaN(jmlDibutuhkan) ? '-' : jmlDibutuhkan;
+          const stokClass = jmlDibutuhkan !== null && !Number.isNaN(jmlDibutuhkan) && stokTersedia >= jmlDibutuhkan
+            ? 'text-success'
+            : (stokTersedia > 0 ? 'text-warning' : 'text-danger');
           tr.innerHTML = `
             <td class="text-center fw-bold text-primary">${ref}</td>
             <td class="font-monospace small fw-bold text-dark">${kode}</td>
             <td class="small fw-semibold text-dark">${nama}</td>
-            <td class="text-center fw-bold text-dark">${jmlDibutuhkan}</td>
-            <td class="text-center fw-bold ${stokTersedia >= jmlDibutuhkan ? 'text-success' : (stokTersedia > 0 ? 'text-warning' : 'text-danger')}">${stokTersedia}</td>
+            <td class="text-center fw-bold text-dark">${jmlText}</td>
+            <td class="text-center fw-bold ${stokClass}">${stokTersedia}</td>
             <td class="text-center">${statusBadge}</td>
           `;
           stockResultTbody.appendChild(tr);
